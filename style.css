@@ -3,3 +3,23 @@
 .hero img{height:180px;object-fit:contain}.welcome{display:block;margin:auto;height:110px}.demoBtn{margin-bottom:14px}.album img{height:170px;object-fit:contain}@media(max-width:700px){.hero img{width:35%;right:1%;height:90%;object-position:center bottom}.hero>div{width:65%}}
 .dialogue{max-height:40dvh;overflow:auto;margin:12px 0}.dialogue p{padding:8px 12px;background:#edf0e4;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}.dialogue b{color:#536748;margin-right:5px}textarea{display:block;width:100%;font:inherit;padding:10px;border:1px solid #bbc5b6;border-radius:10px;resize:vertical}#chatForm button{margin-bottom:8px}
 .card.snack{background:#fcf2df}.snack .bar i{background:#bd9150}.prize{padding:12px 0;border-top:1px solid #e4e0d4}.prize .buttons{margin-top:5px}#sheet details{margin-top:14px}#sheet button:disabled{opacity:.5;cursor:default}
+.noteLine{margin:10px 4px 0;font-size:15px;color:#506349}
+.routine small{display:inline-block;margin-top:2px}
+.demoEntry,.demoBanner{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:17px;padding:14px 16px;margin-bottom:14px}
+.demoEntry{background:#f3efe0;border:1px dashed #cdbf98}.demoEntry small,.demoBanner small{display:block}
+.demoBanner{position:sticky;top:6px;z-index:5;background:#fff3cf;border:2px solid #d9b55b;box-shadow:0 4px 14px #0001}
+.demoBanner b{color:#8a6414}.demoBanner button,.demoEntry button{flex-shrink:0}
+.card.demo{border-style:dashed}
+.goals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}.goals>div{background:#f4f5ec;border-radius:12px;padding:10px}.goals b,.goals span,.goals small{display:block}.goals span{font-size:14px;color:#50684b;font-weight:700}.goals .metric{font-size:22px}
+.tag.ok{background:#e4ecda;color:#4c6444}
+.momo{display:flex;gap:12px;align-items:flex-start}.momo img{width:92px;flex-shrink:0;object-fit:contain}.momo>div{flex:1}.momo .bubble{margin-top:0}
+.wide{width:100%;margin-bottom:16px}
+.week h3{margin-top:6px}.week .day{padding:3px 0}.week .day span{width:24px}.bar.thin{height:6px;margin:2px 0 6px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.sub{color:#5c6956;font-size:14px;margin-top:8px}
+.change{font-size:17px;background:#e7eddf;border-radius:12px;padding:10px 12px;margin:12px 0 6px}
+.trial{border-top:1px dashed #d8dbcd;padding:10px 0}.trial b,.trial small{display:block}.trial p{margin:6px 0}
+.stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stamp{display:flex;flex-direction:column;align-items:center;padding:8px 4px;gap:2px}.stamp img{width:100%;height:78px;object-fit:contain}.stamp span{font-size:13px}.stamp.picked{border:2px solid #50684b;background:#eef2e6}.stamp small{font-size:11px}
+.albumGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.albumGrid .album{width:auto;margin:0;display:block}
+.album.study{background:#f6f3e6}.album.back{background:#fdf1ea}.album.rest{background:#eef3f4}
+@media(max-width:700px){.demoEntry{flex-direction:column;align-items:stretch}.demoBanner{padding:8px 10px;gap:8px}.demoBanner small{font-size:12px;line-height:1.35}.demoBanner button{padding:7px 10px;font-size:13px;white-space:nowrap}.goals{grid-template-columns:1fr 1fr}.goals>div:last-child{grid-column:span 2}.compare{gap:8px}.momo img{width:72px}}
+.compare .week+.week{border-left:1px dashed #d4d7c8;padding-left:10px}

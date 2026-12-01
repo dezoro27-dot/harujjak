@@ -9,7 +9,7 @@ function localAnswer(message){
 }
 function drawChat(){
   pop('내 얘기 좀 들어봐','<small id="chatMode"></small><div class="dialogue" id="turns" aria-live="polite"></div><form id="chatForm"><label>모모에게 한마디<textarea required maxlength="350" id="message" rows="2" placeholder="오늘은 책이 잘 안 펴져…"></textarea></label><button class="primary">보내기</button></form><button class="text" id="switchMode" hidden>AI 대화 켜기</button>');
-  $('chatMode').textContent=chatMode==='ai'?'AI 대화 · 메시지, 직전 대화, 오늘의 공부 요약을 OpenAI에 전송해.':'기본 대화 · 이 기기에서 답해. AI 연결 전에도 사용할 수 있어.';
+  $('chatMode').textContent=chatMode==='ai'?'AI 대화 · 메시지, 직전 대화, 오늘의 공부 요약을 OpenAI에 전송해.':'기본 대화 · 이 기기 안에서 모모가 답해. 내용은 어디에도 보내지 않아.';
   $('turns').innerHTML=chatHistory.map(x=>'<p><b>'+ (x.role==='user'?'나':'모모')+'</b> '+esc(x.text)+'</p>').join('');
   $('turns').scrollTop=$('turns').scrollHeight;
   $('chatForm').onsubmit=async e=>{
@@ -36,6 +36,7 @@ function drawChat(){
 let aiAvailable=false;
 async function openChat(){
   drawChat();
+  if(!location.hostname.endsWith('chatgpt.site'))return;
   try{const res=await fetch('/api/momo',{cache:'no-store'});if(res.ok&&res.headers.get('Content-Type')?.includes('application/json'))aiAvailable=(await res.json()).ready===true;
     if(aiAvailable&&modal.open&&$('switchMode')&&chatMode==='local'){const draft=$('message').value;drawChat();$('message').value=draft}
   }catch{}
