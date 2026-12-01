@@ -24,3 +24,8 @@
 @media(max-width:700px){.demoEntry{flex-direction:column;align-items:stretch}.demoBanner{padding:8px 10px;gap:8px}.demoBanner small{font-size:12px;line-height:1.35}.demoBanner button{padding:7px 10px;font-size:13px;white-space:nowrap}.goals{grid-template-columns:1fr 1fr}.goals>div:last-child{grid-column:span 2}.compare{gap:8px}.momo img{width:72px}}
 .compare .week+.week{border-left:1px dashed #d4d7c8;padding-left:10px}
 .talkLabel{margin:16px 0 6px;font-size:14px;font-weight:700;color:#8a6414}.cheers button{background:#fff3cf;border-color:#e5cd8a}
+.install{gap:12px;background:#f4f6ee}.install img{width:52px;height:52px;border-radius:14px;flex-shrink:0}.install>div:nth-child(2){flex:1}.install h3{margin:0}.install .buttons{flex-direction:column;align-items:stretch;gap:2px}
+.steps{padding-left:20px;margin:12px 0}.steps li{margin:6px 0}
+.awake{display:block;margin-top:10px;color:#7a6a2a}
+.extra{border-top:1px dashed #d8dbcd;margin-top:16px;padding-top:4px}
+@media(max-width:700px){.install{flex-wrap:wrap}.install .buttons{flex-direction:row;width:100%}.install .buttons .primary{flex:1}}
