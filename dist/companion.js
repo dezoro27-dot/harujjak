@@ -29,6 +29,7 @@ function encouragement(){
   if(back)return '다시 돌아온 거, 그게 제일 어려운 거야. 한 문제만 같이 보자.';
   if(studied)return '오늘 '+dur(studied)+' 공부했어'+(rested>=10?'. 쉬는 시간 '+dur(rested)+'도 잘 챙겼고':'')+'. 그 시간도 네 거야.';
   if(s.note)return '왔어? 아까 “'+esc(s.note)+'”에 표시해뒀지. 거기서부터 볼까?';
+  const due=wrongDue().length;if(due)return '오늘 다시 볼 오답이 '+due+'개 있어. 하나만 같이 볼까?';
   return START_LINES[Math.floor(+new Date(day()+'T00:00')/86400000)%START_LINES.length];
 }
 function vitaminDue(h){
@@ -95,6 +96,7 @@ function comebackLine(){
   if(last==='오답 한 문제부터')return '왔어?'+note+' 지난번처럼 바로 한 문제 볼까, 오늘은 10분 쉬었다 할까?';
   if(last==='오늘 목표 더 줄이기')return '다녀오느라 고생했어.'+note+' 지난번엔 목표를 줄였지. 오늘도 그럴까, 한 문제만 먼저 볼까?';
   if(s.note)return '왔어?'+note+' 물 한 모금 마시고 같이 볼까?';
+  if(wrongDue().length)return '다녀왔구나. 오늘 다시 볼 오답이 '+wrongDue().length+'개 있어. 바로 하나 볼까, 10분 쉬었다 할까?';
   return '다녀왔구나, 옆자리 그대로 뒀어. 바로 시작하기 부담되면 10분 쉬어도 괜찮아. 지금 컨디션에 맞는 걸 골라줘.';
 }
 // ── 실제 분석 ──
