@@ -80,7 +80,7 @@ function morning(){
     const other=s.plan.filter(x=>day(new Date(x.start))!==day());
     const blocks=buildAgenda(Math.max(Date.now(),s.comeback?.due||0),bedtime(bed,Date.now()),Math.max(0,goal-minutes('공부')),rest,other.concat(entries));
     const achievable=Math.min(goal,minutes('공부')+studyTotal(blocks));
-    pop('우리의 오늘 시간표','<p class="bubble">공부 '+dur(studyTotal(blocks))+'를 배치했어. '+(achievable<goal?'오늘 가능한 목표는 '+dur(achievable)+'야.':'중간에 달라져도 같이 다시 짜자.')+'</p>'+blockRows(blocks)+'<button class="primary" id="confirmPlan">이 시간표로 시작</button>');
+    pop('우리의 오늘 시간표','<p class="bubble">공부 '+dur(studyTotal(blocks))+' 자리를 잡았어. '+(achievable<goal?'오늘 가능한 목표는 '+dur(achievable)+'야.':'중간에 달라져도 같이 다시 짜자.')+'</p>'+blockRows(blocks)+'<button class="primary" id="confirmPlan">이 시간표로 시작</button>');
     $('confirmPlan').onclick=()=>{const c=config();if(!c.agenda&&!c.adjusted)c.original=goal;c.goal=achievable;c.adjusted=c.original!==achievable;c.rest=rest;c.agenda=blocks;s.plan=other.concat(entries);s.bed=bed;save();modal.close();render()};
   };
 }
@@ -89,32 +89,62 @@ function replan(){
   $('change').onsubmit=e=>{
     e.preventDefault();const len=+$('delay').value,rest=+$('rest').value,type=$('cause').value,due=Date.now()+len*MINUTE;
     const blocks=remainingPlan(due,'',config().goal,rest),g=Math.min(config().goal,minutes('공부')+studyTotal(blocks));
-    pop('다녀오면 이렇게 하자','<p class="bubble">'+clock(due)+'쯤 돌아오면 공부 '+dur(studyTotal(blocks))+'를 배치할 수 있어. 오늘 목표는 '+dur(g)+'으로 잡을까?</p>'+blockRows(blocks)+'<button class="primary" id="acceptChange">일정 시작하고 조정</button>');
+    pop('다녀오면 이렇게 하자','<p class="bubble">'+clock(due)+'쯤 돌아오면 공부 '+dur(studyTotal(blocks))+' 자리를 만들 수 있어. 오늘 목표는 '+dur(g)+'으로 잡을까?</p>'+blockRows(blocks)+'<button class="primary" id="acceptChange">일정 시작하고 조정</button>');
     $('acceptChange').onclick=()=>{let c=config();c.goal=g;c.adjusted=true;c.rest=rest;c.agenda=blocks;start(type);s.comeback={type,due,asked:false};save();render()};
   };
 }
 function remindReturn(){
   const p=s.comeback;
   if(!p||p.asked||Date.now()<p.due||modal.open)return;
-  p.asked=true;save();returnChoices();
+  p.asked=true;save();
+  if(p.afterBreak)breakDone();else returnChoices();
+}
+function remember(choice){
+  s.lastReturn=choice;s.lastReturnAt=Date.now();
+  s.returns=(s.returns||[]).concat({at:Date.now(),choice}).slice(-200);
 }
 function returnChoices(){
-  pop('돌아왔어? 옆자리 그대로야.','<img class="welcome" src="back.webp" alt="앞발을 흔드는 모모"><p class="bubble">'+comebackLine()+'</p><div class="buttons"><button id="takeBreak">10분 쉬고 시작</button><button class="primary" id="one">오답 한 문제부터</button><button id="reduce">오늘 목표 더 줄이기</button><button id="extend">아직 10분 더 필요해</button></div>');
+  const order=[['takeBreak','10분 쉬고 시작'],['one','오답 한 문제부터'],['reduce','오늘 목표 더 줄이기']];
+  const last=order.findIndex(x=>x[1]===s.lastReturn);
+  if(last>0)order.unshift(order.splice(last,1)[0]);
+  const primary=last>=0?order[0][0]:'one';
+  const extend=s.running&&AWAY_TYPES.includes(s.running.type)?'<button id="extend">아직 10분 더 필요해</button>':'';
+  pop('돌아왔어? 옆자리 그대로야.','<img class="welcome" src="back.webp" alt="앞발을 흔드는 모모"><p class="bubble">'+comebackLine()+'</p><div class="buttons">'+order.map(([id,label])=>'<button id="'+id+'" class="'+(id===primary?'primary':'')+'">'+(s.lastReturn===label?'지난번처럼 · ':'')+label+'</button>').join('')+extend+'</div>');
   $('takeBreak').onclick=()=>resumeWith('휴식');$('one').onclick=()=>resumeWith('공부');
-  $('extend').onclick=()=>{if(!s.comeback)return;s.comeback.due=Date.now()+10*MINUTE;s.comeback.asked=false;refreshAgenda();save();modal.close();render()};
-  $('reduce').onclick=()=>{const m=minutes('공부');pop('오늘의 나에게 맞추자','<form id="smaller"><label>더 공부할 시간 (분)<input id="left" type="number" min="0" max="'+Math.max(0,config().goal-m)+'" value="0" required></label><button class="primary">새 목표 저장</button></form>');$('smaller').onsubmit=e=>{e.preventDefault();s.lastReturn='오늘 목표 더 줄이기';finish();delete s.comeback;config().goal=m+(+$('left').value);config().adjusted=true;refreshAgenda();save();modal.close();render()}};
+  if(extend)$('extend').onclick=()=>{if(!s.comeback)s.comeback={type:s.running.type};s.comeback.due=Date.now()+10*MINUTE;s.comeback.asked=false;refreshAgenda();save();modal.close();render()};
+  $('reduce').onclick=()=>{const m=minutes('공부');pop('오늘의 나에게 맞추자','<form id="smaller"><label>더 공부할 시간 (분)<input id="left" type="number" min="0" max="'+Math.max(0,config().goal-m)+'" value="0" required></label><button class="primary">새 목표 저장</button></form>');$('smaller').onsubmit=e=>{e.preventDefault();remember('오늘 목표 더 줄이기');finish();delete s.comeback;config().goal=m+(+$('left').value);config().adjusted=true;refreshAgenda();save();modal.close();render()}};
 }
-function resumeWith(type){
-  const c=config(), blocks=remainingPlan(Date.now(),type);
-  const first=blocks[0];
-  if(!first||first.fixed||first.type!==type||first.start>Date.now()+MINUTE||type==='휴식'&&first.len<10){
-    pop('지금 시간표를 보자','<p class="bubble">고정 일정과 취침 시간을 지키면 지금은 이 활동을 넣기 어려워. 시간표를 조정할까?</p><button onclick="morning()">시간표 편집</button>');return;
+function breakDone(){
+  pop('10분 쉬었어','<img class="welcome" src="study.webp" alt="책상에 앉은 모모"><p class="bubble">'+(s.note?'“'+esc(s.note)+'”부터 같이 볼까?':'이제 한 문제만 같이 볼까?')+'</p><div class="buttons"><button class="primary" id="go">한 문제 시작</button><button id="more">5분만 더 쉴래</button></div>');
+  $('go').onclick=()=>start('공부','오답 한 문제부터');
+  $('more').onclick=()=>{s.comeback={type:'휴식',due:Date.now()+5*MINUTE,asked:false,afterBreak:true};save();modal.close();render()};
+}
+function resumeWith(type,force){
+  const c=config(),label=type==='공부'?'오답 한 문제부터':'10분 쉬고 시작';
+  if(c.agenda&&!force){
+    const blocks=remainingPlan(Date.now(),type),first=blocks[0];
+    if(!first||first.fixed||first.type!==type||first.start>Date.now()+MINUTE||type==='휴식'&&first.len<10){
+      pop('지금 시간표를 보자','<p class="bubble">고정 일정과 취침 시간을 지키면 시간표에 이 활동을 넣기 어려워. 시간표를 고칠까, 그냥 시작할까?</p><div class="buttons"><button onclick="morning()">시간표 편집</button><button class="primary" id="anyway">그냥 시작할래</button></div>');
+      $('anyway').onclick=()=>resumeWith(type,true);return;
+    }
+    if(type==='공부')first.label=label;
+    c.agenda=blocks;c.goal=Math.min(c.goal,minutes('공부')+studyTotal(blocks));c.adjusted=c.goal!==c.original;
   }
-  s.lastReturn=type==='공부'?'오답 한 문제부터':'10분 쉬고 시작';
-  if(type==='공부')first.label='오답 한 문제부터';
-  c.agenda=blocks;c.goal=Math.min(c.goal,minutes('공부')+studyTotal(blocks));c.adjusted=c.goal!==c.original;
-  start(type);
-  if(type==='휴식'){s.comeback={type,due:Date.now()+10*MINUTE,asked:false};save();render()}
+  remember(label);
+  start(type,type==='공부'?label:'');
+  if(type==='휴식'){s.comeback={type,due:Date.now()+10*MINUTE,asked:false,afterBreak:true};save();render()}
+}
+function importBackup(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    let parsed;try{parsed=JSON.parse(reader.result)}catch{return pop('불러오지 못했어','<p>하루짝 백업 파일(.json)이 맞는지 확인해줘.</p>')}
+    const data=parsed?.format==='harujjak-v1'?parsed.data:parsed;
+    if(!data||typeof data!=='object'||!Array.isArray(data.logs)||typeof data.days!=='object')return pop('불러오지 못했어','<p>하루짝 기록 형식이 아니야.</p>');
+    const n=data.logs.length+(data.running?1:0), cards=Object.keys(data.cards||{}).length;
+    pop('백업으로 바꿀까?','<p class="bubble">백업에는 활동 기록 '+n+'개, 일기 '+cards+'장이 있어'+(data.running?' (진행 중인 '+esc(data.running.type)+' 타이머 포함)':'')+'. 지금 이 기기의 기록은 백업 내용으로 바뀌어.</p><div class="buttons"><button class="primary" id="doImport">백업으로 바꾸기</button><button onclick="modal.close()">그만두기</button></div>');
+    $('doImport').onclick=()=>{s=Object.assign({goal:240,bed:'23:00',days:{},logs:[],running:null,plan:[],cards:{}},data);save();if(parsed.snacks)localStorage.setItem(snackKey,JSON.stringify(parsed.snacks));modal.close();tab='home';render()};
+  };
+  reader.readAsText(file);
 }
 function downloadBackup(){
   const blob=new Blob([JSON.stringify({format:'harujjak-v1',exportedAt:new Date().toISOString(),data:s,snacks:readSnacks()},null,2)],{type:'application/json'});
