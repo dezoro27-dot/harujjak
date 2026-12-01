@@ -51,7 +51,7 @@ function blockRows(blocks){
 function plannerPanel(){
   const c=config(), pending=s.comeback;
   const blocks=(c.agenda||[]).filter(b=>b.start+b.len*MINUTE>Date.now());
-  let html='<section class="card planner"><div class="row"><h2>모모와 짜는 하루</h2><button class="text" onclick="morning()">'+(c.agenda?'시간표 편집':'하루 계획 짜기')+'</button></div>';
+  let html='<section class="card planner"><div class="row"><h2>모모와 함께하는 하루</h2><button class="text" onclick="morning()">'+(c.agenda?'시간표 편집':'하루 계획 짜기')+'</button></div>';
   if(pending) html+='<div class="bubble">지금은 '+esc(pending.type)+' 시간. '+clock(pending.due)+'쯤 다시 만나자.<br><button onclick="returnChoices()">다녀왔어</button></div>';
   if(!c.agenda) return html+'<p>오늘 꼭 지킬 일정부터 알려줘. 공부할 자리랑 쉴 시간을 같이 찾아볼게.</p></section>';
   if(blocks.length){
