@@ -134,18 +134,6 @@ function resumeWith(type,force){
   start(type,type==='공부'?label:'');
   if(type==='휴식'){s.comeback={type,due:Date.now()+10*MINUTE,asked:false,afterBreak:true};save();render()}
 }
-function importBackup(file){
-  const reader=new FileReader();
-  reader.onload=()=>{
-    let parsed;try{parsed=JSON.parse(reader.result)}catch{return pop('불러오지 못했어','<p>하루짝 백업 파일(.json)이 맞는지 확인해줘.</p>')}
-    const data=parsed?.format==='harujjak-v1'?parsed.data:parsed;
-    if(!data||typeof data!=='object'||!Array.isArray(data.logs)||typeof data.days!=='object')return pop('불러오지 못했어','<p>하루짝 기록 형식이 아니야.</p>');
-    const n=data.logs.length+(data.running?1:0), cards=Object.keys(data.cards||{}).length;
-    pop('백업으로 바꿀까?','<p class="bubble">백업에는 활동 기록 '+n+'개, 일기 '+cards+'장이 있어'+(data.running?' (진행 중인 '+esc(data.running.type)+' 타이머 포함)':'')+'. 지금 이 기기의 기록은 백업 내용으로 바뀌어.</p><div class="buttons"><button class="primary" id="doImport">백업으로 바꾸기</button><button onclick="modal.close()">그만두기</button></div>');
-    $('doImport').onclick=()=>{s=Object.assign({goal:240,bed:'23:00',days:{},logs:[],running:null,plan:[],cards:{}},data);save();if(parsed.snacks)localStorage.setItem(snackKey,JSON.stringify(parsed.snacks));modal.close();tab='home';render()};
-  };
-  reader.readAsText(file);
-}
 function downloadBackup(){
   const blob=new Blob([JSON.stringify({format:'harujjak-v1',exportedAt:new Date().toISOString(),data:s,snacks:readSnacks()},null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob),link=document.createElement('a');
