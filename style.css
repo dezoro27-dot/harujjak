@@ -29,3 +29,8 @@
 .awake{display:block;margin-top:10px;color:#7a6a2a}
 .extra{border-top:1px dashed #d8dbcd;margin-top:16px;padding-top:4px}
 @media(max-width:700px){.install{flex-wrap:wrap}.install .buttons{flex-direction:row;width:100%}.install .buttons .primary{flex:1}}
+.back{margin-top:14px;padding-left:0}
+.wrong{border-top:1px dashed #d8dbcd;padding:12px 0}.wrong:first-of-type{border-top:0}.wrong b{font-size:16px}.wrong .buttons{margin-top:8px}.wrong .memo,.wrong details p{font-size:14px;color:#5c6956;margin:6px 0 0;white-space:pre-wrap}.wrong summary{cursor:pointer;font-size:14px;color:#506349;margin-top:4px}
+.steps3{display:flex;gap:3px;flex-shrink:0}.steps3 i{width:9px;height:9px;border-radius:50%;background:#e2e5d8}.steps3 i.on{background:#849c70}
+.wrongCard{background:#f7f4ec}.wrongCard p{margin:8px 0}
+.wrong .buttons{align-items:center}.wrong .buttons>button{white-space:nowrap}.wrong .tools{margin-left:auto;display:flex}.wrong .tools .text{padding:4px 5px}

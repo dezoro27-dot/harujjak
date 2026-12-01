@@ -116,11 +116,11 @@ function returnChoices(){
 }
 function breakDone(){
   pop('10분 쉬었어','<img class="welcome" src="study.webp" alt="책상에 앉은 모모"><p class="bubble">'+(s.note?'“'+esc(s.note)+'”부터 같이 볼까?':'이제 한 문제만 같이 볼까?')+'</p><div class="buttons"><button class="primary" id="go">한 문제 시작</button><button id="more">5분만 더 쉴래</button></div>');
-  $('go').onclick=()=>start('공부','오답 한 문제부터');
+  $('go').onclick=()=>{const w=wrongDue()[0];start('공부',w?'오답 · '+w.text:'오답 한 문제부터')};
   $('more').onclick=()=>{s.comeback={type:'휴식',due:Date.now()+5*MINUTE,asked:false,afterBreak:true};save();modal.close();render()};
 }
 function resumeWith(type,force){
-  const c=config(),label=type==='공부'?'오답 한 문제부터':'10분 쉬고 시작';
+  const c=config(),label=type==='공부'?'오답 한 문제부터':'10분 쉬고 시작',firstWrong=wrongDue()[0];
   if(c.agenda&&!force){
     const blocks=remainingPlan(Date.now(),type),first=blocks[0];
     if(!first||first.fixed||first.type!==type||first.start>Date.now()+MINUTE||type==='휴식'&&first.len<10){
@@ -131,7 +131,7 @@ function resumeWith(type,force){
     c.agenda=blocks;c.goal=Math.min(c.goal,minutes('공부')+studyTotal(blocks));c.adjusted=c.goal!==c.original;
   }
   remember(label);
-  start(type,type==='공부'?label:'');
+  start(type,type==='공부'?(firstWrong?'오답 · '+firstWrong.text:label):'');
   if(type==='휴식'){s.comeback={type,due:Date.now()+10*MINUTE,asked:false,afterBreak:true};save();render()}
 }
 function downloadBackup(){
