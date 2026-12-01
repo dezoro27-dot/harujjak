@@ -1,0 +1,1 @@
+CREATE TABLE momo_calls (month TEXT PRIMARY KEY, n INTEGER NOT NULL);
