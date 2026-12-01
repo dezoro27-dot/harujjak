@@ -141,3 +141,19 @@ function pickHabit(i){
   pop('이렇게 해볼까?','<p class="bubble">'+lines[i]+'</p><div class="buttons"><button class="primary" id="startHabit">'+HABIT+' · 7일</button><button onclick="modal.close()">다음에 할래</button></div>');
   $('startHabit').onclick=()=>{s.trials=trialList();if(!s.trials.some(t=>t.at>Date.now()-7*86400000))s.trials.push({at:Date.now(),method:HABIT,reason:REASONS[i]});save();modal.close();render()};
 }
+// 말 걸기 · 기운 넘칠 때. 숫자는 실제 기록에서만 가져온다.
+const CHEERS=['오늘 불태워볼래! 🔥','집중 잘 된다!','방금 한 문제 맞혔어!','오늘 목표 꼭 채울 거야','모모, 응원해줘!'];
+function cheer(i){
+  const c=config(),m=minutes('공부'),left=Math.max(0,c.goal-m),back=returnsToday();
+  const studying=s.running?.type==='공부',now=studying?Math.round((Date.now()-s.running.start)/MINUTE):0;
+  const msg=[
+    m?'좋아, 그 기세 좋다! 오늘 벌써 '+dur(m)+' 했어. '+(left?'목표까지 '+dur(left)+' 남았어. 한 판 더 가볼까?':'목표는 이미 채웠으니 지금부턴 보너스 판이야!'):'좋아, 그 기세 좋다! 첫 판 바로 시작하자. 나도 연필 깎아둘게.',
+    studying?'오, 흐름 탔다! 지금 '+dur(now)+'째야. 이 흐름 그대로 가자. 나는 옆에서 조용히 있을게.':'집중 잘 될 때 바로 앉는 게 최고야. 지금 시작하면 딱이야!',
+    '와, 맞혔어?! 앞발 하이파이브 🐾 그 감 살아 있을 때 다음 문제도 가보자!',
+    left?'좋아, 약속! 목표까지 '+dur(left)+' 남았어. 하나씩 같이 채우자.':'벌써 채웠어! 오늘 목표 '+dur(c.goal)+' 달성. 남은 시간은 다 보너스야!',
+    back?(back>1?'오늘 '+back+'번이나':'오늘 멈췄다가도')+' 다시 책상에 돌아왔잖아. 그 힘이면 충분해. 가자!':m?'오늘 쌓은 '+dur(m)+', 내가 다 봤어. 너 진짜 잘하고 있어. 한 판 더 가자!':'내가 제일 큰 소리로 응원할게! 첫 문제만 펴면 그다음은 같이 가.'
+  ][i];
+  const go=studying?'계속 달릴게!':i===2?'다음 문제 시작':'공부 시작';
+  pop('모모의 응원','<img class="welcome" src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">'+msg+'</p><div class="buttons"><button class="primary" id="go">'+go+'</button><button onclick="talk()">다른 말 할래</button></div>');
+  $('go').onclick=()=>studying?modal.close():start('공부');
+}
