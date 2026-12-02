@@ -5,12 +5,15 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Vault, VAULT_MAX_CHARS } from './vault';
 export { Vault };
+import { CheerBox, CHEER_EMOJIS, boxOf } from './cheer';
+export { CheerBox };
 import { sendPush, type PushSubscriptionJSON, type VapidKeys } from './webpush';
 import { localDate, nextDaily, nextWake, nextWeekly, validTime, type Daily, type Shot, type Vitamin, type Weekly } from './schedule';
 
 export interface Env {
   DEVICE: DurableObjectNamespace<Device>;
   VAULT: DurableObjectNamespace<Vault>;
+  CHEER: DurableObjectNamespace<CheerBox>;
   VAPID_PUBLIC_KEY: string;
   VAPID_PRIVATE_JWK: string;
   VAPID_SUBJECT: string;
@@ -62,6 +65,15 @@ export class Device extends DurableObject<Env> {
   async test(sub: PushSubscriptionJSON) {
     await this.ctx.storage.put('sub', sub);
     return sendPush(sub, { title: '하루짝 · 모모', body: '알림 잘 와! 앱을 닫아도 이렇게 알려줄게.', tag: 'harujjak-test' }, vapidFrom(this.env)).then((r) => r.status);
+  }
+
+  // 친구 응원이 오면 바로 알림(알림을 켠 기기만)
+  async notify(title: string, body: string, tag: string, url: string) {
+    const sub = await this.ctx.storage.get<PushSubscriptionJSON>('sub');
+    if (!sub) return 0;
+    const res = await sendPush(sub, { title, body, tag, url }, vapidFrom(this.env));
+    if (res.status === 404 || res.status === 410) await this.off();
+    return res.status;
   }
 
   async off() {
@@ -162,6 +174,55 @@ export default {
       }
       if (url.pathname === '/vault/delete') {
         await vault.remove();
+        return Response.json({ ok: true }, { headers });
+      }
+      return new Response('not found', { status: 404, headers });
+    }
+
+    // ── 친구 응원함 ──
+    if (url.pathname.startsWith('/cheer/')) {
+      const one = (v: unknown, max: number) => clip(v, max).replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+      let box = String(data.box ?? '');
+      const secret = String(data.secret ?? '');
+      if (secret) {
+        if (!/^[A-Za-z0-9]{24,64}$/.test(secret)) return bad('bad secret');
+        box = await boxOf(secret);
+      }
+      if (!/^[0-9a-f]{64}$/.test(box)) return bad('bad box');
+      const cheer = env.CHEER.get(env.CHEER.idFromName(box));
+      const dev = /^[a-zA-Z0-9-]{8,64}$/.test(String(data.deviceId ?? '')) ? String(data.deviceId) : '';
+      if (url.pathname === '/cheer/info') {
+        const r = await cheer.info();
+        return r ? Response.json(r, { headers }) : new Response('not found', { status: 404, headers });
+      }
+      if (url.pathname === '/cheer/send') {
+        const from = one(data.from, 20), text = one(data.text, 200), emoji = CHEER_EMOJIS.includes(String(data.emoji)) ? String(data.emoji) : '💪';
+        if (!from || !text) return bad('empty');
+        const r = await cheer.send(from, text, emoji);
+        if (!r.ok) return new Response('no', { status: r.status ?? 400, headers });
+        if (r.deviceId) {
+          const stub = env.DEVICE.get(env.DEVICE.idFromName(r.deviceId));
+          await stub.notify('💌 친구 응원이 왔어', emoji + ' ' + from + ': ' + text.slice(0, 80), 'harujjak-cheer', env.VAPID_SUBJECT + '?view=cheer').catch(() => 0);
+        }
+        return Response.json({ ok: true }, { headers });
+      }
+      if (!secret) return bad('need secret');
+      if (url.pathname === '/cheer/open') {
+        const name = one(data.name, 12);
+        if (!name) return bad('need name');
+        await cheer.open(name, dev);
+        return Response.json({ ok: true, box }, { headers });
+      }
+      if (url.pathname === '/cheer/list') {
+        const r = await cheer.list(dev);
+        return r ? Response.json(r, { headers }) : new Response('not found', { status: 404, headers });
+      }
+      if (url.pathname === '/cheer/delete') {
+        await cheer.remove(clip(data.id, 20));
+        return Response.json({ ok: true }, { headers });
+      }
+      if (url.pathname === '/cheer/close') {
+        await cheer.close();
         return Response.json({ ok: true }, { headers });
       }
       return new Response('not found', { status: 404, headers });

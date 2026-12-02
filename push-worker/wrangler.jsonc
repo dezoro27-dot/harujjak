@@ -4,9 +4,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
-  "durable_objects": { "bindings": [{ "name": "DEVICE", "class_name": "Device" }, { "name": "VAULT", "class_name": "Vault" }] },
+  "durable_objects": { "bindings": [{ "name": "DEVICE", "class_name": "Device" }, { "name": "VAULT", "class_name": "Vault" }, { "name": "CHEER", "class_name": "CheerBox" }] },
   // 무료 요금제는 SQLite 저장소 Durable Object만 쓸 수 있다
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Device"] }, { "tag": "v2", "new_sqlite_classes": ["Vault"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Device"] }, { "tag": "v2", "new_sqlite_classes": ["Vault"] }, { "tag": "v3", "new_sqlite_classes": ["CheerBox"] }],
   "vars": {
     "VAPID_PUBLIC_KEY": "BAdHFTSiSdo0d5TF_haHVPLNoI9gOFWKHZVgQ655BDVH-ag85ukBUpXRHoOGOwBefdJa6bVodmDfw76X_wBm2vU",
     "VAPID_SUBJECT": "https://dezoro27-dot.github.io/harujjak/",
