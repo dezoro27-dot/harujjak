@@ -3,11 +3,14 @@
 // - 매일 비타민 시각: 챙긴 날(skipDate)은 건너뛴다
 // 기기마다 Durable Object 하나. 로그인 없음 — 기기 ID로만 구분.
 import { DurableObject } from 'cloudflare:workers';
+import { Vault, VAULT_MAX_CHARS } from './vault';
+export { Vault };
 import { sendPush, type PushSubscriptionJSON, type VapidKeys } from './webpush';
 import { localDate, nextDaily, nextWake, nextWeekly, validTime, type Shot, type Vitamin, type Weekly } from './schedule';
 
 export interface Env {
   DEVICE: DurableObjectNamespace<Device>;
+  VAULT: DurableObjectNamespace<Vault>;
   VAPID_PUBLIC_KEY: string;
   VAPID_PRIVATE_JWK: string;
   VAPID_SUBJECT: string;
@@ -122,6 +125,7 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname === '/') return new Response('harujjak push ok', { headers });
     if (req.method !== 'POST') return new Response('not found', { status: 404, headers });
+    if (Number(req.headers.get('Content-Length') ?? 0) > 2_200_000) return new Response('too large', { status: 413, headers });
     let data: Record<string, unknown>;
     try {
       data = await req.json();
@@ -129,6 +133,30 @@ export default {
       return new Response('bad json', { status: 400, headers });
     }
     const bad = (m: string) => new Response(m, { status: 400, headers });
+
+    // ── 기록 자동 보관함 ──
+    if (url.pathname.startsWith('/vault/')) {
+      const id = String(data.id ?? '');
+      if (!/^[0-9a-f]{64}$/.test(id)) return bad('bad id');
+      const vault = env.VAULT.get(env.VAULT.idFromName(id));
+      if (url.pathname === '/vault/put') {
+        const blob = data.blob, savedAt = Number(data.savedAt);
+        if (typeof blob !== 'string' || !blob || blob.length > VAULT_MAX_CHARS || !/^[A-Za-z0-9+/=]+$/.test(blob)) return bad('bad blob');
+        if (!Number.isFinite(savedAt)) return bad('bad time');
+        const r = await vault.put(blob, savedAt);
+        return r.ok ? Response.json({ ok: true }, { headers }) : new Response('too soon', { status: r.status ?? 400, headers });
+      }
+      if (url.pathname === '/vault/get') {
+        const r = await vault.get();
+        return r ? Response.json(r, { headers }) : new Response('not found', { status: 404, headers });
+      }
+      if (url.pathname === '/vault/delete') {
+        await vault.remove();
+        return Response.json({ ok: true }, { headers });
+      }
+      return new Response('not found', { status: 404, headers });
+    }
+
     const deviceId = clip(data.deviceId, 64);
     if (!/^[a-zA-Z0-9-]{8,64}$/.test(deviceId)) return bad('bad device');
     const stub = env.DEVICE.get(env.DEVICE.idFromName(deviceId));
