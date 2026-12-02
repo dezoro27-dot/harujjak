@@ -4,7 +4,7 @@
 // 기기마다 Durable Object 하나. 로그인 없음 — 기기 ID로만 구분.
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush, type PushSubscriptionJSON, type VapidKeys } from './webpush';
-import { localDate, nextDaily, nextWake, validTime, type Shot, type Vitamin } from './schedule';
+import { localDate, nextDaily, nextWake, nextWeekly, validTime, type Shot, type Vitamin, type Weekly } from './schedule';
 
 export interface Env {
   DEVICE: DurableObjectNamespace<Device>;
@@ -20,29 +20,36 @@ const MAX_SHOTS = 30;
 const PUSH_HOSTS = ['web.push.apple.com', 'fcm.googleapis.com', 'updates.push.services.mozilla.com', 'notify.windows.com'];
 const VITAMIN_TITLE = '하루짝 · 모모';
 const VITAMIN_BODY = '오늘 비타민, 챙겨 먹었어? 눌러서 체크해줘.';
+const WEEKLY_BODY = '이번 주 어땠어? 모모랑 한 주 같이 돌아보자.';
+type VitaminIn = { time: string; offset: number; skipDate: string };
+type WeeklyIn = VitaminIn & { dow: number };
 
 export class Device extends DurableObject<Env> {
   private async load() {
-    const [sub, shots, vitamin] = await Promise.all([
+    const [sub, shots, vitamin, weekly] = await Promise.all([
       this.ctx.storage.get<PushSubscriptionJSON>('sub'),
       this.ctx.storage.get<Shot[]>('shots'),
       this.ctx.storage.get<Vitamin | null>('vitamin'),
+      this.ctx.storage.get<Weekly | null>('weekly'),
     ]);
-    return { sub, shots: shots ?? [], vitamin: vitamin ?? null };
+    return { sub, shots: shots ?? [], vitamin: vitamin ?? null, weekly: weekly ?? null };
   }
 
-  private async save(shots: Shot[], vitamin: Vitamin | null, sub?: PushSubscriptionJSON) {
+  private async save(shots: Shot[], vitamin: Vitamin | null, weekly: Weekly | null, sub?: PushSubscriptionJSON) {
     if (sub) await this.ctx.storage.put('sub', sub);
     await this.ctx.storage.put('shots', shots);
     await this.ctx.storage.put('vitamin', vitamin);
-    const wake = nextWake(shots, vitamin);
+    await this.ctx.storage.put('weekly', weekly);
+    const wake = nextWake(shots, vitamin, weekly);
     if (Number.isFinite(wake)) await this.ctx.storage.setAlarm(Math.max(wake, Date.now() + 500));
     else await this.ctx.storage.deleteAlarm();
   }
 
-  async sync(sub: PushSubscriptionJSON, shots: Shot[], v: { time: string; offset: number; skipDate: string } | null) {
-    const vitamin = v ? { ...v, next: nextDaily(v.time, v.offset, Date.now()) } : null;
-    await this.save(shots, vitamin, sub);
+  async sync(sub: PushSubscriptionJSON, shots: Shot[], v: VitaminIn | null, w: WeeklyIn | null = null) {
+    const now = Date.now();
+    const vitamin = v ? { ...v, next: nextDaily(v.time, v.offset, now) } : null;
+    const weekly = w ? { ...w, next: nextWeekly(w.dow, w.time, w.offset, now) } : null;
+    await this.save(shots, vitamin, weekly, sub);
   }
 
   async test(sub: PushSubscriptionJSON) {
@@ -59,22 +66,27 @@ export class Device extends DurableObject<Env> {
     const st = await this.load();
     if (!st.sub) return;
     const now = Date.now();
-    const due = st.shots.filter((s) => s.at <= now + 1000);
+    const due: (Shot & { url?: string })[] = st.shots.filter((s) => s.at <= now + 1000);
     const shots = st.shots.filter((s) => s.at > now + 1000);
     let vitamin = st.vitamin;
     if (vitamin && vitamin.next <= now + 1000) {
       if (localDate(vitamin.next, vitamin.offset) !== vitamin.skipDate) due.push({ at: now, title: VITAMIN_TITLE, body: VITAMIN_BODY, tag: 'vitamin' });
       vitamin = { ...vitamin, next: nextDaily(vitamin.time, vitamin.offset, now + 60_000) };
     }
+    let weekly = st.weekly;
+    if (weekly && weekly.next <= now + 1000) {
+      if (localDate(weekly.next, weekly.offset) !== weekly.skipDate) due.push({ at: now, title: VITAMIN_TITLE, body: WEEKLY_BODY, tag: 'weekly', url: this.env.VAPID_SUBJECT + '?view=week' });
+      weekly = { ...weekly, next: nextWeekly(weekly.dow, weekly.time, weekly.offset, now + 60_000) };
+    }
     for (const d of due) {
-      const res = await sendPush(st.sub, { title: d.title, body: d.body, tag: 'harujjak-' + d.tag }, vapidFrom(this.env));
+      const res = await sendPush(st.sub, { title: d.title, body: d.body, tag: 'harujjak-' + d.tag, url: d.url }, vapidFrom(this.env));
       if (res.status === 404 || res.status === 410) {
         await this.off(); // 구독이 끝남(앱 삭제·알림 끔)
         return;
       }
       if (!res.ok) console.log('push failed', res.status, await res.text().catch(() => ''));
     }
-    await this.save(shots, vitamin);
+    await this.save(shots, vitamin, weekly);
   }
 }
 
@@ -147,7 +159,14 @@ export default {
         if (!validTime(v.time) || !Number.isInteger(offset) || Math.abs(offset) > 840) return bad('bad vitamin');
         vitamin = { time: v.time, offset, skipDate: /^\d{4}-\d{2}-\d{2}$/.test(String(v.skipDate)) ? String(v.skipDate) : '' };
       }
-      await stub.sync(sub, shots, vitamin);
+      let weekly: WeeklyIn | null = null;
+      const w = data.weekly as Record<string, unknown> | null;
+      if (w) {
+        const offset = Number(w.offset), dow = Number(w.dow);
+        if (!validTime(w.time) || !Number.isInteger(offset) || Math.abs(offset) > 840 || !Number.isInteger(dow) || dow < 0 || dow > 6) return bad('bad weekly');
+        weekly = { dow, time: w.time, offset, skipDate: /^\d{4}-\d{2}-\d{2}$/.test(String(w.skipDate)) ? String(w.skipDate) : '' };
+      }
+      await stub.sync(sub, shots, vitamin, weekly);
       return Response.json({ ok: true }, { headers });
     }
     return new Response('not found', { status: 404, headers });

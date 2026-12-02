@@ -30,7 +30,7 @@ function weekLine(st,prev){
 }
 function weekView(){
   const mon=viewWeek||mondayOf(day()),st=weekStats(mon),prevMon=addDays(mon,-7),prev=weekStats(prevMon),w=weekData(mon),last=(s.weeks||{})[prevMon]?.next;
-  if(!w.seen){w.seen=Date.now();save()}
+  if(!w.seen&&day()>=addDays(mon,6)){w.seen=Date.now();save()} // 주 중간에 미리 본 건 '본 것'으로 치지 않는다(일요일 알림·카드 유지)
   const sun=addDays(mon,6),maxDay=Math.max(...st.days.map(x=>x.m),1);
   return '<button class="text back" onclick="tab=\'album\';render()">← 한 컷 일기</button><div class="title"><small>'+shortDate(mon)+' ~ '+shortDate(sun)+'</small><h1>한 주 돌아보기</h1></div>'+
     '<section class="card momo"><img src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">'+weekLine(st,prev.study?prev:null)+'</p></section>'+
@@ -59,6 +59,11 @@ function weekCard(today=day()){
   if(!mon||(s.weeks||{})[mon]?.seen)return '';
   const st=weekStats(mon);
   return '<section class="card weekCard row"><img src="back.webp" alt=""><div><h3>'+(dow===6?'이번 주':'지난주')+' 돌아보기</h3><small>'+(st.study?dur(st.study)+' 공부 · 다시 돌아온 '+st.returns+'번':'일주일을 모모와 같이 정리해볼까?')+'</small></div><button class="primary" onclick="viewWeek=\''+mon+'\';tab=\'week\';render();scrollTo(0,0)">보기</button></section>';
+}
+// 일요일 알림을 누르고 들어오면(?view=week) 바로 돌아보기를 연다. 월요일에 누르면 지난주.
+if(new URLSearchParams(location.search).get('view')==='week'){
+  const m=mondayOf(day());viewWeek=(new Date(day()+'T00:00').getDay()===1)?addDays(m,-7):m;tab='week';
+  history.replaceState(null,'',location.pathname);
 }
 const baseRender5=render;
 render=function(){

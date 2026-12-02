@@ -1,6 +1,8 @@
 // 예약 계산 (Cloudflare 없이도 시험할 수 있게 따로 둔다)
 export interface Shot { at: number; title: string; body: string; tag: string }
 export interface Vitamin { time: string; offset: number; skipDate: string; next: number }
+/** 매주 dow(0=일요일) HH:MM. skipDate(그 주 일요일)는 이미 돌아본 주라 건너뜀 */
+export interface Weekly { dow: number; time: string; offset: number; skipDate: string; next: number }
 const DAY = 86_400_000;
 
 /** from(ms) 뒤에 오는 가장 가까운 매일 HH:MM (기기 현지 시각, offset=getTimezoneOffset()) */
@@ -18,10 +20,20 @@ export function nextDaily(time: string, offset: number, from: number): number {
 export function localDate(ms: number, offset: number): string {
   return new Date(ms - offset * 60_000).toISOString().slice(0, 10);
 }
+/** from(ms) 뒤에 오는 가장 가까운 매주 dow요일 HH:MM */
+export function nextWeekly(dow: number, time: string, offset: number, from: number): number {
+  let t = nextDaily(time, offset, from);
+  for (let i = 0; i < 8 && Number.isFinite(t); i++) {
+    if (new Date(t - offset * 60_000).getUTCDay() === dow) return t;
+    t = nextDaily(time, offset, t + 60_000);
+  }
+  return Infinity;
+}
 export const validTime = (t: unknown): t is string => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
-export function nextWake(shots: Shot[], vitamin: Vitamin | null): number {
+export function nextWake(shots: Shot[], vitamin: Vitamin | null, weekly: Weekly | null = null): number {
   let t = Infinity;
   for (const s of shots) t = Math.min(t, s.at);
   if (vitamin) t = Math.min(t, vitamin.next);
+  if (weekly) t = Math.min(t, weekly.next);
   return t;
 }
