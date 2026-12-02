@@ -35,3 +35,6 @@
 .wrongCard{background:#f7f4ec}.wrongCard p{margin:8px 0}
 .wrong .buttons{align-items:center}.wrong .buttons>button{white-space:nowrap}.wrong .tools{margin-left:auto;display:flex}.wrong .tools .text{padding:4px 5px}
 .pushBox{margin-top:10px}.pushBox small{display:block}.pushBox .err{color:#a04b2c}
+.subjectChip{display:inline-block;margin-top:12px;background:#f4f1e6;border-color:#e0d8bf;font-size:14px;padding:6px 12px}
+.subjects{margin:10px 0}#subjAdd{margin:12px 0}#subjAdd input{margin:0;flex:1}.ideas{gap:2px;margin-bottom:6px}
+.subjCard .muted{color:#7d8676;font-weight:600}.subjCard .bar{margin:6px 0 12px}

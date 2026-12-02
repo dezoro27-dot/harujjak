@@ -22,7 +22,7 @@ function reviewWrong(id,ok){
     (left?' 오늘 남은 오답은 '+left+'개야.':' 오늘 볼 오답은 다 봤어!')+'</p><div class="buttons"><button class="primary" onclick="modal.close()">확인</button></div>');
 }
 function wrongForm(id){
-  const w=wrongList().find(x=>x.id===id),subjects=[...new Set(wrongList().map(x=>x.subject).filter(Boolean))];
+  const w=wrongList().find(x=>x.id===id),subjects=[...new Set([...(s.subjects||[]),...wrongList().map(x=>x.subject).filter(Boolean)])];
   pop(w?'오답 고치기':'오답 적어두기','<form id="wrongForm"><label>문제<input id="wText" required maxlength="120" placeholder="예: 심장학 12번 · 판막질환"></label><label>과목 (선택)<input id="wSubject" maxlength="20" list="wSubjects" placeholder="예: 내과"><datalist id="wSubjects">'+subjects.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist></label><label>왜 틀렸는지 한 줄 (선택)<textarea id="wMemo" rows="2" maxlength="300" placeholder="예: 승모판 협착이랑 폐쇄 헷갈림"></textarea></label><button class="primary">'+(w?'저장':'적어두기')+'</button></form>'+(w?'':'<small>내일, 그다음 3일 뒤, 7일 뒤에 다시 꺼내줄게.</small>'));
   if(w){$('wText').value=w.text;$('wSubject').value=w.subject||'';$('wMemo').value=w.memo||''}
   $('wrongForm').onsubmit=e=>{e.preventDefault();const text=$('wText').value.trim();if(!text)return;
