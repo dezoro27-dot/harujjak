@@ -251,7 +251,7 @@ export default {
       if (!(await stub.bump(CHAT_PER_DEVICE))) return Response.json({ error: 'device-limit' }, { status: 429, headers });
       if (!(await env.DEVICE.get(env.DEVICE.idFromName('__chat_total__')).bump(CHAT_PER_DAY))) return Response.json({ error: 'daily-limit' }, { status: 429, headers });
       try {
-        const input = { messages: [{ role: 'system', content: systemPrompt((data.record ?? {}) as ChatRecord) }, ...messages], max_tokens: 260, temperature: 0.7, reasoning_effort: 'none', chat_template_kwargs: { enable_thinking: false } };
+        const input = { messages: [{ role: 'system', content: systemPrompt((data.record ?? {}) as ChatRecord, String(data.persona ?? 'coach')) }, ...messages], max_tokens: 260, temperature: 0.7, reasoning_effort: 'none', chat_template_kwargs: { enable_thinking: false } };
         let reply = '';
         for (let i = 0; i < 2 && !reply; i++) {
           try { reply = replyText(await env.AI.run(CHAT_MODEL, input)); } catch (e) { if (i) throw e; }
