@@ -45,3 +45,4 @@
 .weekEntry{gap:10px}.weekEntry h3{margin:0}
 .weekStrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0 10px}.wd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:10px;position:relative;min-height:128px;justify-content:flex-end}.wd.today{background:#f4f6ee}.wd.future{opacity:.4}.wd img{width:100%;max-width:40px;height:34px;object-fit:contain}.wd .noCard{height:34px;line-height:34px;color:#c9ccbf}.wd i{width:60%;background:#849c70;border-radius:4px 4px 0 0;min-height:2px}.wd b{font-size:11px;font-weight:700;white-space:nowrap}.wd em{position:absolute;top:2px;right:4px;font-style:normal;color:#50684b;font-size:12px;font-weight:800}.wd small{font-weight:700}
 .wd small{margin-bottom:auto}
+.pushBox label.inline{display:flex;align-items:center;gap:8px;font-weight:600;margin:10px 0 4px}.pushBox label.inline select{width:auto;margin:0;padding:6px}

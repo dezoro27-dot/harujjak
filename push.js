@@ -35,13 +35,19 @@ function pushVitamin(){
   const handled=h.vitaminDay===day()&&['done','skip','later'].includes(h.vitaminState);
   return {time:h.vitamin,offset:new Date().getTimezoneOffset(),skipDate:handled?day():''};
 }
+const weeklyTime=()=>ui.weeklyTime??'20:00';
+function pushWeekly(){
+  if(!weeklyTime()||typeof mondayOf!=='function')return null;
+  const mon=mondayOf(day());
+  return {dow:0,time:weeklyTime(),offset:new Date().getTimezoneOffset(),skipDate:s.weeks?.[mon]?.seen?addDays(mon,6):''};
+}
 let pushSig='',pushBusy=false;
 async function pushSync(force){
   if(!pushOn()||!pushSupported()||Notification.permission!=='granted'||pushBusy)return;
-  const shots=pushShots(),vitamin=pushVitamin(),sig=JSON.stringify([shots,vitamin]);
+  const shots=pushShots(),vitamin=pushVitamin(),weekly=pushWeekly(),sig=JSON.stringify([shots,vitamin,weekly]);
   if(!force&&sig===pushSig)return;
   pushBusy=true;
-  try{await pushPost('/sync',{subscription:await pushSubscription(),shots,vitamin});pushSig=sig;ui.pushError='';}
+  try{await pushPost('/sync',{subscription:await pushSubscription(),shots,vitamin,weekly});pushSig=sig;ui.pushError='';}
   catch(e){ui.pushError=String(e.message||e)}
   pushBusy=false;saveUi();
 }
@@ -51,7 +57,7 @@ async function enablePush(){
   if(perm!=='granted')return pop('알림이 꺼져 있어','<p class="bubble">휴대폰 설정에서 이 앱의 알림을 허용해야 보낼 수 있어. 허용한 뒤 다시 켜줘.</p>');
   ui.push=true;saveUi();
   try{await pushPost('/test',{subscription:await pushSubscription()});await pushSync(true);
-    pop('알림 켰어!','<img class="welcome" src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">시험 알림 하나 보냈어. 앞으로 앱을 닫아도 다녀올 시간, 비타민, 일정 5분 전에 알려줄게. 스트레칭은 공부를 끊지 않게 앱 안에서만 물어볼게.</p>');
+    pop('알림 켰어!','<img class="welcome" src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">시험 알림 하나 보냈어. 앞으로 앱을 닫아도 다녀올 시간, 비타민, 일정 5분 전, 일요일 저녁 8시 한 주 돌아보기를 알려줄게. 스트레칭은 공부를 끊지 않게 앱 안에서만 물어볼게.</p>');
   }catch(e){ui.push=false;saveUi();pop('지금은 연결이 안 돼','<p class="bubble">알림 서버에 연결하지 못했어. 인터넷을 확인하고 잠시 뒤 다시 켜줘.</p>')}
 }
 async function disablePush(){
@@ -66,7 +72,7 @@ function pushBlockedReason(){
 }
 function pushSettingsHtml(){
   const on=pushOn()&&pushSupported()&&Notification.permission==='granted';
-  return '<div class="pushBox"><label><input type="checkbox" id="pushOpt" style="display:inline;width:auto"'+(on?' checked':'')+'> 앱을 닫아도 알림 받기</label><small>다녀올 시간 · 10분 휴식 끝 · 비타민 · 고정 일정 5분 전. 스트레칭은 공부를 끊지 않게 앱 안에서만 알려줘.'+(isIOS&&!standalone()?' 아이폰은 홈 화면 앱에서만 켤 수 있어.':'')+'</small>'+(on?' <button type="button" class="text" id="pushTest">시험 알림 보내기</button>':'')+(on&&ui.pushError?'<small class="err">마지막 연결 실패 · 다음에 앱을 열면 다시 시도할게.</small>':'')+'</div>';
+  return '<div class="pushBox"><label><input type="checkbox" id="pushOpt" style="display:inline;width:auto"'+(on?' checked':'')+'> 앱을 닫아도 알림 받기</label><small>다녀올 시간 · 10분 휴식 끝 · 비타민 · 고정 일정 5분 전 · 일요일 저녁 한 주 돌아보기. 스트레칭은 공부를 끊지 않게 앱 안에서만 알려줘.'+(isIOS&&!standalone()?' 아이폰은 홈 화면 앱에서만 켤 수 있어.':'')+'</small>'+(on?'<label class="inline">일요일 저녁 돌아보기 알림 <select id="weeklyOpt">'+['','18:00','19:00','20:00','21:00','22:00'].map(v=>'<option value="'+v+'"'+(v===weeklyTime()?' selected':'')+'>'+(v||'끄기')+'</option>').join('')+'</select></label><button type="button" class="text" id="pushTest">시험 알림 보내기</button>':'')+(on&&ui.pushError?'<small class="err">마지막 연결 실패 · 다음에 앱을 열면 다시 시도할게.</small>':'')+'</div>';
 }
 const baseRender2=render;
 render=function(){baseRender2();pushSync()};
@@ -75,6 +81,7 @@ settings=function(){
   baseSettings2();
   $('sheet').querySelector('.extra').insertAdjacentHTML('beforeend',pushSettingsHtml());
   $('pushOpt').onchange=async e=>{if(e.target.checked)await enablePush();else await disablePush();if(modal.open&&$('pushOpt'))settings()};
+  if($('weeklyOpt'))$('weeklyOpt').onchange=e=>{ui.weeklyTime=e.target.value;saveUi();pushSync(true)};
   if($('pushTest'))$('pushTest').onclick=async()=>{try{await pushPost('/test',{subscription:await pushSubscription()});$('pushTest').textContent='보냈어! 잠시 뒤 확인해봐'}catch{$('pushTest').textContent='연결 실패 · 다시 눌러줘'}};
 };
 setInterval(()=>pushSync(),60000);
