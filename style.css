@@ -54,3 +54,6 @@
 .restCard{background:#eef3f4}.restCard .momo{margin:0}.restCard small{display:block;margin-top:6px}
 .cardMood{display:block;margin:-4px 0 6px}.wm{font-size:14px;height:18px}
 .restCard{margin-top:14px}
+.focusChip{display:inline-block;margin:12px 0 0 6px;background:#eef1e5;border-color:#d3dbc6;font-size:14px;padding:6px 12px}
+.timer.countdown{color:#4c6444}.timerSub{display:block;margin:-6px 0 8px}
+.focusOpts{margin:8px 0}#focusCustom{margin:10px 0}#focusCustom input{margin:0;flex:1}
