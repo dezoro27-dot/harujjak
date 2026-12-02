@@ -34,3 +34,4 @@
 .steps3{display:flex;gap:3px;flex-shrink:0}.steps3 i{width:9px;height:9px;border-radius:50%;background:#e2e5d8}.steps3 i.on{background:#849c70}
 .wrongCard{background:#f7f4ec}.wrongCard p{margin:8px 0}
 .wrong .buttons{align-items:center}.wrong .buttons>button{white-space:nowrap}.wrong .tools{margin-left:auto;display:flex}.wrong .tools .text{padding:4px 5px}
+.pushBox{margin-top:10px}.pushBox small{display:block}.pushBox .err{color:#a04b2c}

@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "harujjak-push",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "DEVICE", "class_name": "Device" }] },
+  // 무료 요금제는 SQLite 저장소 Durable Object만 쓸 수 있다
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Device"] }],
+  "vars": {
+    "VAPID_PUBLIC_KEY": "BAdHFTSiSdo0d5TF_haHVPLNoI9gOFWKHZVgQ655BDVH-ag85ukBUpXRHoOGOwBefdJa6bVodmDfw76X_wBm2vU",
+    "VAPID_SUBJECT": "https://dezoro27-dot.github.io/harujjak/",
+    "ALLOWED_ORIGINS": "https://dezoro27-dot.github.io,http://localhost:5196"
+  }
+  // VAPID_PRIVATE_JWK 는 비밀값: deploy.sh 가 .dev.vars 에서 넣는다
+}
