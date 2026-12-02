@@ -1,0 +1,80 @@
+// 앱을 닫아도 오는 알림(웹 푸시). 앱 상태가 바뀔 때마다 앞으로 보낼 알림 목록을 서버에 통째로 다시 보낸다.
+// 보내는 것: 복귀 시각, 10분 휴식 끝, 미뤄둔 비타민, 고정 일정 5분 전, 매일 비타민(챙긴 날은 건너뜀).
+// 스트레칭은 공부를 끊지 않도록 푸시로 보내지 않는다(다음 휴식 때 앱 안에서만).
+const pushConfigured=()=>typeof PUSH_API==='string'&&PUSH_API.startsWith('https://');
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:'&&pushConfigured();
+const pushOn=()=>!!ui.push;
+function deviceId(){if(!ui.deviceId){ui.deviceId=(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9-]/g,'');saveUi()}return ui.deviceId}
+function b64uToBytes(str){const b=atob(str.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((str.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushSubscription(){
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToBytes(VAPID_PUBLIC)});
+  return sub.toJSON();
+}
+async function pushPost(path,body){
+  const r=await fetch(PUSH_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:deviceId(),...body})});
+  if(!r.ok)throw Error(path+' '+r.status);
+  return r.json();
+}
+function pushShots(){
+  const now=Date.now(),shots=[],T='하루짝 · 모모';
+  const c=s.comeback;
+  if(c&&!c.asked&&c.due>now)shots.push({at:c.due,title:T,tag:'comeback',body:c.afterBreak?'10분 쉬었어. 이제 한 문제만 같이 볼까?'+(s.note?' “'+s.note.slice(0,40)+'”부터!':''):'왔어? 옆자리 그대로 뒀어. 천천히 들어와서 같이 이어 하자.'});
+  const h=s.health||{};
+  if(h.vitamin&&h.vitaminDay===day()&&h.vitaminState==='later'&&h.snooze>now)shots.push({at:h.snooze,title:T,tag:'vitamin-later',body:'아까 미뤄둔 비타민, 지금 챙겨볼까?'});
+  for(const p of s.plan||[]){
+    const at=p.start-5*MINUTE;
+    if(at>now&&at<now+36*3600000&&shots.length<28)shots.push({at,title:T,tag:'plan',body:clock(p.start)+' '+p.type+' 일정 5분 전이야. '+(p.type==='식사'?'맛있게 먹고 와!':'잘 다녀와, 네 자리 맡아둘게.')});
+  }
+  return shots.sort((a,b)=>a.at-b.at);
+}
+function pushVitamin(){
+  const h=s.health||{};
+  if(!h.vitamin)return null;
+  const handled=h.vitaminDay===day()&&['done','skip','later'].includes(h.vitaminState);
+  return {time:h.vitamin,offset:new Date().getTimezoneOffset(),skipDate:handled?day():''};
+}
+let pushSig='',pushBusy=false;
+async function pushSync(force){
+  if(!pushOn()||!pushSupported()||Notification.permission!=='granted'||pushBusy)return;
+  const shots=pushShots(),vitamin=pushVitamin(),sig=JSON.stringify([shots,vitamin]);
+  if(!force&&sig===pushSig)return;
+  pushBusy=true;
+  try{await pushPost('/sync',{subscription:await pushSubscription(),shots,vitamin});pushSig=sig;ui.pushError='';}
+  catch(e){ui.pushError=String(e.message||e)}
+  pushBusy=false;saveUi();
+}
+async function enablePush(){
+  if(!pushSupported())return pop('알림을 켤 수 없어',pushBlockedReason());
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted')return pop('알림이 꺼져 있어','<p class="bubble">휴대폰 설정에서 이 앱의 알림을 허용해야 보낼 수 있어. 허용한 뒤 다시 켜줘.</p>');
+  ui.push=true;saveUi();
+  try{await pushPost('/test',{subscription:await pushSubscription()});await pushSync(true);
+    pop('알림 켰어!','<img class="welcome" src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">시험 알림 하나 보냈어. 앞으로 앱을 닫아도 다녀올 시간, 비타민, 일정 5분 전에 알려줄게. 스트레칭은 공부를 끊지 않게 앱 안에서만 물어볼게.</p>');
+  }catch(e){ui.push=false;saveUi();pop('지금은 연결이 안 돼','<p class="bubble">알림 서버에 연결하지 못했어. 인터넷을 확인하고 잠시 뒤 다시 켜줘.</p>')}
+}
+async function disablePush(){
+  ui.push=false;saveUi();pushSig='';
+  try{await pushPost('/off',{})}catch{}
+  try{const reg=await navigator.serviceWorker.ready;(await reg.pushManager.getSubscription())?.unsubscribe()}catch{}
+}
+function pushBlockedReason(){
+  if(isIOS&&!standalone())return '<p class="bubble">아이폰은 <b>홈 화면에 추가한 하루짝</b>에서만 알림을 켤 수 있어. 먼저 홈 화면에 모모를 두고, 그 아이콘으로 열어서 켜줘.</p><button onclick="installHelp()">홈 화면에 두는 방법</button>';
+  if(!pushConfigured())return '<p class="bubble">알림 서버가 아직 준비되지 않았어.</p>';
+  return '<p class="bubble">이 브라우저는 앱을 닫았을 때 알림을 지원하지 않아. 휴대폰의 크롬이나 사파리(홈 화면 앱)에서 열어줘.</p>';
+}
+function pushSettingsHtml(){
+  const on=pushOn()&&pushSupported()&&Notification.permission==='granted';
+  return '<div class="pushBox"><label><input type="checkbox" id="pushOpt" style="display:inline;width:auto"'+(on?' checked':'')+'> 앱을 닫아도 알림 받기</label><small>다녀올 시간 · 10분 휴식 끝 · 비타민 · 고정 일정 5분 전. 스트레칭은 공부를 끊지 않게 앱 안에서만 알려줘.'+(isIOS&&!standalone()?' 아이폰은 홈 화면 앱에서만 켤 수 있어.':'')+'</small>'+(on?' <button type="button" class="text" id="pushTest">시험 알림 보내기</button>':'')+(on&&ui.pushError?'<small class="err">마지막 연결 실패 · 다음에 앱을 열면 다시 시도할게.</small>':'')+'</div>';
+}
+const baseRender2=render;
+render=function(){baseRender2();pushSync()};
+const baseSettings2=settings;
+settings=function(){
+  baseSettings2();
+  $('sheet').querySelector('.extra').insertAdjacentHTML('beforeend',pushSettingsHtml());
+  $('pushOpt').onchange=async e=>{if(e.target.checked)await enablePush();else await disablePush();if(modal.open&&$('pushOpt'))settings()};
+  if($('pushTest'))$('pushTest').onclick=async()=>{try{await pushPost('/test',{subscription:await pushSubscription()});$('pushTest').textContent='보냈어! 잠시 뒤 확인해봐'}catch{$('pushTest').textContent='연결 실패 · 다시 눌러줘'}};
+};
+setInterval(()=>pushSync(),60000);
