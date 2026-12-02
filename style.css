@@ -49,3 +49,8 @@
 .vaultBox{border-top:1px dashed #d8dbcd;margin-top:14px;padding-top:12px}.vaultBox small{display:block;margin:2px 0 8px}
 .code{font:700 22px/1.4 ui-monospace,monospace;letter-spacing:1px;text-align:center;background:#f4f6ee;border:2px dashed #b9c6a8;border-radius:12px;padding:14px 8px;margin:10px 0;user-select:all;word-break:break-all}
 .pushBox .hint{display:inline;margin:0;font-weight:400}
+.moods{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 4px}.mood{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:12px}.mood span{font-size:22px;line-height:1}.mood.active{border:2px solid #50684b;background:#eef2e6}
+.moodChip{background:#fdfcf3;font-size:14px;margin-top:6px}
+.restCard{background:#eef3f4}.restCard .momo{margin:0}.restCard small{display:block;margin-top:6px}
+.cardMood{display:block;margin:-4px 0 6px}.wm{font-size:14px;height:18px}
+.restCard{margin-top:14px}

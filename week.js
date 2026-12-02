@@ -34,7 +34,7 @@ function weekView(){
   const sun=addDays(mon,6),maxDay=Math.max(...st.days.map(x=>x.m),1);
   return '<button class="text back" onclick="tab=\'album\';render()">← 한 컷 일기</button><div class="title"><small>'+shortDate(mon)+' ~ '+shortDate(sun)+'</small><h1>한 주 돌아보기</h1></div>'+
     '<section class="card momo"><img src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">'+weekLine(st,prev.study?prev:null)+'</p></section>'+
-    '<section class="card"><h2>일주일 한눈에</h2><div class="weekStrip">'+st.days.map(x=>'<div class="wd'+(x.future?' future':'')+(x.d===day()?' today':'')+'"><small>'+x.w+'</small>'+(x.card?'<img src="'+(x.card.scene||scene(x.card.t))+'.webp" alt="'+esc(x.card.t)+'">':'<span class="noCard">·</span>')+'<i style="height:'+Math.round(x.m/maxDay*44)+'px"></i><b>'+(x.m?dur(x.m).replace('시간 ','h').replace('시간','h').replace('분','m'):'–')+'</b>'+(x.met?'<em>✓</em>':'')+'</div>').join('')+'</div><small>그림은 그날 남긴 한 컷 일기, ✓는 목표를 채운 날이야.</small></section>'+
+    '<section class="card"><h2>일주일 한눈에</h2><div class="weekStrip">'+st.days.map(x=>'<div class="wd'+(x.future?' future':'')+(x.d===day()?' today':'')+'"><small>'+x.w+'</small>'+(x.card?'<img src="'+(x.card.scene||scene(x.card.t))+'.webp" alt="'+esc(x.card.t)+'">':'<span class="noCard">·</span>')+'<i style="height:'+Math.round(x.m/maxDay*44)+'px"></i><b>'+(x.m?dur(x.m).replace('시간 ','h').replace('시간','h').replace('분','m'):'–')+'</b>'+(x.met?'<em>✓</em>':'')+'<span class="wm">'+(typeof moodOf==='function'&&moodOf(x.d)?MOODS[moodOf(x.d)][0]:'')+'</span></div>').join('')+'</div><small>그림은 그날 남긴 한 컷 일기, ✓는 목표를 채운 날, 아래 얼굴은 그날 기분이야.</small></section>'+
     '<section class="card"><h2>이번 주 기록</h2><div class="examSum">'+[
       ['공부',dur(st.study)+' · '+st.studyDays+'일'],
       st.goalDays?['목표 채운 날',st.metDays+'일 / 목표 정한 '+st.goalDays+'일']:null,
@@ -42,6 +42,7 @@ function weekView(){
       ['쉬는 시간',dur(st.rest)],
       st.regret?['줄이고 싶다고 표시한 시간',dur(st.regret)]:null,
       (st.reviewed||st.added)?['오답','새로 '+st.added+'개 · 복습 '+st.reviewed+'번'+(st.mastered?' · 다 익힘 '+st.mastered+'개':'')]:null,
+      weekMoodText(st.days)?['기분',weekMoodText(st.days)]:null,
       prev.study?['지난주 공부',dur(prev.study)]:['지난주와 비교','지난주 기록이 없어서 아직 비교할 수 없어']
     ].filter(Boolean).map(([k,v])=>'<div class="row"><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
     (st.subjects.length?'<h3>과목</h3>'+st.subjects.slice(0,4).map(([k,m])=>'<div class="row"><span>'+(k?esc(k):'과목 안 고름')+'</span><span>'+dur(m)+'</span></div>').join(''):'')+'</section>'+
@@ -51,6 +52,7 @@ function weekView(){
     '<div class="buttons"><button onclick="viewWeek=\''+prevMon+'\';render();scrollTo(0,0)">← 지난주</button>'+(mon<mondayOf(day())?'<button onclick="viewWeek=\''+addDays(mon,7)+'\';render();scrollTo(0,0)">다음 주 →</button>':'')+'</div>';
 }
 function weekNextForm(mon){pop('다음 주에 해볼 한 가지','<form id="weekNext"><label>직접 적기<input id="weekNextText" maxlength="40" required placeholder="예: 아침에 오답 하나 먼저"></label><button class="primary">정하기</button></form>');$('weekNext').onsubmit=e=>{e.preventDefault();const v=$('weekNextText').value.trim();if(v){modal.close();setWeekNext(mon,-1,v)}}}
+function weekMoodText(days){if(typeof moodOf!=='function')return '';const c={};days.forEach(x=>{const m=moodOf(x.d);if(m)c[m]=(c[m]||0)+1});return MOOD_KEYS.filter(k=>c[k]).map(k=>MOODS[k][0]+' '+MOODS[k][1]+' '+c[k]+'일').join(' · ')}
 function setWeekNext(mon,i,text){weekData(mon).next=text??NEXT_IDEAS[i];save();render()}
 // 일요일엔 이번 주, 월요일엔 아직 안 본 지난주 돌아보기를 공부방에 띄운다.
 function weekCard(today=day()){
