@@ -137,7 +137,7 @@ function pickPersona(from){
   const cur=persona();
   pop('모모 성격 고르기','<p class="bubble">어떤 모모랑 얘기하고 싶어? AI 대화랑 기본 대화 둘 다 이 성격으로 말할게.</p><div class="personaList">'+PERSONAS.map(p=>'<button type="button" class="personaCard'+(p.id===cur?' current':'')+'" data-id="'+p.id+'"><b>'+p.emoji+' '+p.name+(p.id===cur?' · 지금':'')+'</b><small>'+p.desc+'</small><span>“'+p.sample+'”</span></button>').join('')+'</div>');
   document.querySelectorAll('#sheet .personaCard').forEach(b=>b.onclick=()=>{
-    const id=b.dataset.id,changed=id!==persona();s.persona=id;save();
+    const id=b.dataset.id,changed=id!==persona();s.persona=id;save();render();
     if(from==='chat'){if(changed)chatHistory.push({role:'momo',text:personaOf(id).hello});drawChat()}
     else pop(personaOf(id).emoji+' '+personaOf(id).name,'<img class="welcome" src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">'+personaOf(id).hello+'</p><div class="buttons"><button class="primary" onclick="modal.close()">좋아</button></div>');
   });

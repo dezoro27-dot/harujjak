@@ -29,7 +29,7 @@ const PUSH_HOSTS = ['web.push.apple.com', 'fcm.googleapis.com', 'updates.push.se
 const VITAMIN_TITLE = '하루짝 · 모모';
 const VITAMIN_BODY = '오늘 비타민, 챙겨 먹었어? 눌러서 체크해줘.';
 const WEEKLY_BODY = '이번 주 어땠어? 모모랑 한 주 같이 돌아보자.';
-type VitaminIn = { time: string; offset: number; skipDate: string };
+type VitaminIn = { time: string; offset: number; skipDate: string; body?: string };
 type WeeklyIn = VitaminIn & { dow: number };
 type DailyIn = Omit<Daily, 'next'>;
 
@@ -102,12 +102,12 @@ export class Device extends DurableObject<Env> {
     const shots = st.shots.filter((s) => s.at > now + 1000);
     let vitamin = st.vitamin;
     if (vitamin && vitamin.next <= now + 1000) {
-      if (localDate(vitamin.next, vitamin.offset) !== vitamin.skipDate) due.push({ at: now, title: VITAMIN_TITLE, body: VITAMIN_BODY, tag: 'vitamin' });
+      if (localDate(vitamin.next, vitamin.offset) !== vitamin.skipDate) due.push({ at: now, title: VITAMIN_TITLE, body: vitamin.body || VITAMIN_BODY, tag: 'vitamin' });
       vitamin = { ...vitamin, next: nextDaily(vitamin.time, vitamin.offset, now + 60_000) };
     }
     let weekly = st.weekly;
     if (weekly && weekly.next <= now + 1000) {
-      if (localDate(weekly.next, weekly.offset) !== weekly.skipDate) due.push({ at: now, title: VITAMIN_TITLE, body: WEEKLY_BODY, tag: 'weekly', url: this.env.VAPID_SUBJECT + '?view=week' });
+      if (localDate(weekly.next, weekly.offset) !== weekly.skipDate) due.push({ at: now, title: VITAMIN_TITLE, body: weekly.body || WEEKLY_BODY, tag: 'weekly', url: this.env.VAPID_SUBJECT + '?view=week' });
       weekly = { ...weekly, next: nextWeekly(weekly.dow, weekly.time, weekly.offset, now + 60_000) };
     }
     const dailies = st.dailies.map((d) => {
@@ -282,19 +282,19 @@ export default {
         if (!Number.isFinite(at) || at < now - 60_000 || at > now + MAX_AHEAD_MS) return bad('bad time');
         shots.push({ at: Math.max(at, now + 1000), title: clip(s.title, 60) || '하루짝 · 모모', body: clip(s.body, 160), tag: clip(s.tag, 24).replace(/[^a-z0-9-]/gi, '') || 'note' });
       }
-      let vitamin: { time: string; offset: number; skipDate: string } | null = null;
+      let vitamin: VitaminIn | null = null;
       const v = data.vitamin as Record<string, unknown> | null;
       if (v) {
         const offset = Number(v.offset);
         if (!validTime(v.time) || !Number.isInteger(offset) || Math.abs(offset) > 840) return bad('bad vitamin');
-        vitamin = { time: v.time, offset, skipDate: /^\d{4}-\d{2}-\d{2}$/.test(String(v.skipDate)) ? String(v.skipDate) : '' };
+        vitamin = { time: v.time, offset, skipDate: /^\d{4}-\d{2}-\d{2}$/.test(String(v.skipDate)) ? String(v.skipDate) : '', body: clip(v.body, 160) };
       }
       let weekly: WeeklyIn | null = null;
       const w = data.weekly as Record<string, unknown> | null;
       if (w) {
         const offset = Number(w.offset), dow = Number(w.dow);
         if (!validTime(w.time) || !Number.isInteger(offset) || Math.abs(offset) > 840 || !Number.isInteger(dow) || dow < 0 || dow > 6) return bad('bad weekly');
-        weekly = { dow, time: w.time, offset, skipDate: /^\d{4}-\d{2}-\d{2}$/.test(String(w.skipDate)) ? String(w.skipDate) : '' };
+        weekly = { dow, time: w.time, offset, skipDate: /^\d{4}-\d{2}-\d{2}$/.test(String(w.skipDate)) ? String(w.skipDate) : '', body: clip(w.body, 160) };
       }
       const rawD = data.dailies ?? [];
       if (!Array.isArray(rawD) || rawD.length > 4) return bad('bad dailies');

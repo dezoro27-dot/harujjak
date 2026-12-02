@@ -1,8 +1,8 @@
 // 예약 계산 (Cloudflare 없이도 시험할 수 있게 따로 둔다)
 export interface Shot { at: number; title: string; body: string; tag: string }
-export interface Vitamin { time: string; offset: number; skipDate: string; next: number }
+export interface Vitamin { time: string; offset: number; skipDate: string; next: number; body?: string }
 /** 매주 dow(0=일요일) HH:MM. skipDate(그 주 일요일)는 이미 돌아본 주라 건너뜀 */
-export interface Weekly { dow: number; time: string; offset: number; skipDate: string; next: number }
+export interface Weekly { dow: number; time: string; offset: number; skipDate: string; next: number; body?: string }
 const DAY = 86_400_000;
 
 /** from(ms) 뒤에 오는 가장 가까운 매일 HH:MM (기기 현지 시각, offset=getTimezoneOffset()) */
