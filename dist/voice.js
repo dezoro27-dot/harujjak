@@ -27,7 +27,7 @@ encouragement=function(){
       start:['시작 전에 오늘 할 범위 하나만 정해.','첫 25분은 가장 쉬운 걸로. 시작 비용을 줄여.','오늘 목표 '+dur(c.goal)+'. 25분 단위로 나눠서 가자.','어제 이어볼 곳부터 확인하고 시작해.']}
   }[P()];
   if(!s.running&&typeof nextExam==='function'){const e=nextExam(),nm=e?.name||'시험';
-    if(e&&e.left===0)return pickBy({warm:'오늘 '+nm+'이야. 지금까지 정말 애썼어. 편안하게 다녀와.',kind:'오늘 '+nm+' 날! 넌 할 수 있어, 잘 다녀와!',smart:'오늘 '+nm+'. 컨디션 관리하고 아는 문제부터 풀어.'});
+    if(e&&e.left===0)return pickBy({warm:'오늘은 '+nm+' 날이야. 지금까지 정말 애썼어. 편안하게 다녀와.',kind:'오늘 '+nm+' 날! 넌 할 수 있어, 잘 다녀와!',smart:'오늘 '+nm+'. 컨디션 관리하고 아는 문제부터 풀어.'});
     if(e&&MILESTONES[e.left])return pickBy({warm:'시험까지 '+e.left+'일. 남은 날은 걱정 말고, 오늘 하루만 천천히 채우자.',kind:'시험까지 '+e.left+'일! 여기까지 온 너 정말 멋져. 오늘도 같이 힘내자!',smart:'시험까지 '+e.left+'일. 남은 범위를 일수로 나누면 오늘 분량이 나와.'})}
   if(type==='공부')return L.studying;
   if(type==='식사')return L.meal;
@@ -184,7 +184,7 @@ morningBody=function(date){
   let exam='';
   if(typeof nextExam==='function'){const e=nextExam();if(e){const n=daysUntil(e.date)-daysUntil(date);
     if(n>0)exam=(e.name||'시험')+' D-'+n+'. ';
-    else if(n===0)return pickBy({warm:'좋은 아침. 오늘 '+(e.name||'시험')+'이야. 지금까지 정말 애썼어. 편안하게 다녀와.',kind:'좋은 아침! 오늘 '+(e.name||'시험')+' 날! 넌 할 수 있어, 잘 다녀와!',smart:'오늘 '+(e.name||'시험')+'. 컨디션 관리하고, 아는 문제부터 풀어.'})}}
+    else if(n===0)return pickBy({warm:'좋은 아침. 오늘은 '+(e.name||'시험')+' 날이야. 지금까지 정말 애썼어. 편안하게 다녀와.',kind:'좋은 아침! 오늘 '+(e.name||'시험')+' 날! 넌 할 수 있어, 잘 다녀와!',smart:'오늘 '+(e.name||'시험')+'. 컨디션 관리하고, 아는 문제부터 풀어.'})}}
   return pickBy({
     warm:'좋은 아침. '+exam+'오늘도 네 속도대로 가자.'+(wrong?' 다시 볼 오답 '+wrong+'개는 천천히 하자.':''),
     kind:'좋은 아침! '+exam+'오늘도 같이 힘내자!'+(s.goal?' 목표는 '+dur(s.goal)+'!':''),
@@ -206,4 +206,126 @@ pushDailies=function(){
   const list=basePushDailies();if(isCoach())return list;
   return list.map(d=>({...d,fallback:d.tag==='morning'?vp().morningFb:d.tag==='bedtime'?vp().bedFb:d.fallback}));
 };
+// ── 한 주 돌아보기 ──
+const baseWeekLine=weekLine;
+weekLine=function(st,prev){
+  if(isCoach())return baseWeekLine(st,prev);
+  const L=st.mon===mondayOf(day())?'이번 주':st.mon===addDays(mondayOf(day()),-7)?'지난주':'이 주',p=P(),parts=[];
+  const PL=L==='이번 주'?'지난주':'그 전 주';
+  if(!st.study&&!st.returns)return {warm:L+'는 기록이 거의 없었어. 괜찮아, 쉬어간 주도 필요해. 다음 주는 천천히 시작하자.',kind:L+'는 기록이 거의 없었네! 괜찮아, 다음 주 첫날 같이 시작하자!',smart:L+' 기록 거의 없음. 다음 주는 하루 25분부터 다시 시작해.'}[p];
+  const best=st.days.reduce((a,b)=>b.m>a.m?b:a),d=prev&&prev.study?st.study-prev.study:0;
+  if(p==='warm'){parts.push(L+' '+st.studyDays+'일 동안 '+dur(st.study)+' 애썼어.');if(best.m)parts.push(best.w+'요일엔 '+dur(best.m)+'이나 했더라. 정말 대단했어.');if(st.returns)parts.push('멈췄다가 다시 돌아온 게 '+st.returns+'번이야. 그 마음이 제일 소중해.');else if(st.rest>=30)parts.push('쉬는 시간도 '+dur(st.rest)+' 잘 챙겼어.');if(Math.abs(d)>=10)parts.push(PL+'보다 '+dur(Math.abs(d))+(d>0?' 더 했어. 정말 애썼다.':' 적었지만 괜찮아. 그런 주도 있어.'))}
+  else if(p==='kind'){parts.push(L+' '+st.studyDays+'일 동안 '+dur(st.study)+'이나 했어! 대단해!');if(best.m)parts.push(best.w+'요일엔 '+dur(best.m)+'! 최고 기록이야!');if(st.returns)parts.push('다시 돌아온 게 '+st.returns+'번! 진짜 멋져!');else if(st.rest>=30)parts.push('쉬는 시간도 '+dur(st.rest)+' 잘 챙겼어!');if(Math.abs(d)>=10)parts.push(PL+'보다 '+dur(Math.abs(d))+(d>0?' 더 했어! 쑥쑥 크고 있어!':' 적었지만 괜찮아! 다음 주에 또 해보자!'))}
+  else{parts.push(L+' 공부 '+st.studyDays+'일, 총 '+dur(st.study)+'.');if(st.studyDays)parts.push('공부한 날 평균 '+dur(Math.round(st.study/st.studyDays))+'.');if(best.m)parts.push('최다 '+best.w+'요일 '+dur(best.m)+'.');if(st.returns)parts.push('복귀 '+st.returns+'회.');if(Math.abs(d)>=10)parts.push(PL+' 대비 '+(d>0?'+':'-')+dur(Math.abs(d))+'.')}
+  return parts.join(' ');
+};
+const baseWeekView=weekView;
+weekView=function(){
+  const html=baseWeekView();if(isCoach())return html;
+  return html.replace('” 좋아. 다음 주에 내가 기억해둘게.',pickBy({warm:'” 좋은 다짐이야. 무리하지 말고, 내가 옆에서 기억해둘게.',kind:'” 너무 좋다! 다음 주에 내가 꼭 기억해둘게!',smart:'” 확정. 다음 주에 체크할게.'}));
+};
+
+// ── 시험 D-day 창 ──
+const baseExamSummary=examSummary;
+examSummary=function(e){
+  const html=baseExamSummary(e);if(isCoach()||!e||e.left>0)return html;
+  const nm=esc(e.name||'시험');
+  const line=e.left<0?pickBy({warm:nm+' 끝난 지 '+(-e.left)+'일 됐어. 정말 정말 고생 많았어. 푹 쉬어도 돼. 다음 시험이 있으면 날짜를 넣어줘.',kind:nm+' 끝난 지 '+(-e.left)+'일! 끝까지 해낸 너 진짜 최고야! 다음 시험이 있으면 날짜를 넣어줘!',smart:nm+' 종료 후 '+(-e.left)+'일. 다음 시험이 있으면 날짜를 입력해.'})
+    :pickBy({warm:'오늘은 '+nm+' 날이야. 지금까지 정말 애썼어. 편안한 마음으로 다녀와.',kind:'오늘 '+nm+' 날! 넌 할 수 있어, 잘 다녀와!',smart:'오늘 '+nm+'. 아는 문제부터 풀고 시간 배분 지켜.'});
+  return '<p class="bubble">'+line+'</p>';
+};
+
+// ── 꾸미기 ──
+const baseSaveDress=saveDress;
+saveDress=async function(){
+  await baseSaveDress();if(isCoach())return;
+  const it=headItem(dress().head);
+  setBubble(it?pickBy({warm:it.name+' 잘 어울려? 고마워, 마음이 포근해졌어.',kind:'와, '+it.name+' 너무 예쁘다! 고마워!',smart:it.name+' 착용 완료.'}):pickBy({warm:'편한 모습 그대로도 좋아. 고마워.',kind:'맨머리도 귀엽지? 헤헤, 고마워!',smart:'장식 해제.'}));
+};
+const baseCelebrateUnlock=celebrateUnlock;
+celebrateUnlock=function(){
+  const was=modal.open;baseCelebrateUnlock();if(isCoach()||was||!modal.open||$('sheet').querySelector('h2')?.textContent!=='새 장식이 생겼어!')return;
+  const txt=$('sheet').querySelector('.bubble')?.textContent||'',it=HEAD_ITEMS.find(x=>x.id&&txt.includes(x.emoji+' '+x.name));if(!it)return;
+  const what=needText(it).split(' · ')[0];
+  setBubble(pickBy({warm:what+' 채웠구나. 정말 애썼어. 선물로 '+it.emoji+' '+it.name+' 받았어. 써볼래?',kind:'우와, '+what+' 달성! 선물로 '+it.emoji+' '+it.name+' 받았어! 써볼까?',smart:what+' 달성. 보상: '+it.emoji+' '+it.name+'. 착용할래?'}));
+};
+
+// ── 친구 응원 안내 ──
+const baseCheerStartForm=cheerStartForm;
+cheerStartForm=function(){
+  baseCheerStartForm();if(isCoach())return;
+  setBubble(pickBy({warm:'응원 링크를 만들어서 너를 아끼는 사람들에게 보내줘. 남겨준 마음은 내가 소중히 전해줄게. 응원은 너만 볼 수 있어.',kind:'응원 링크 만들어서 친구랑 가족한테 보내보자! 응원이 오면 내가 신나게 전해줄게! 응원은 너만 볼 수 있어.',smart:'링크를 만들어 공유하면 받은 응원을 여기서 확인할 수 있어. 읽기는 너만 가능해.'}));
+};
+const baseCheerShare=cheerShare;
+cheerShare=function(first){
+  baseCheerShare(first);if(isCoach())return;
+  setBubble(pickBy({warm:(first?'이 링크를 응원해줄 사람에게 보내줘. ':'')+'링크를 연 사람은 응원을 남기기만 하고, 받은 응원은 너만 볼 수 있어. 따뜻한 말이 오면 바로 전해줄게.',kind:(first?'이 링크를 응원해줄 사람한테 보내줘! ':'')+'링크를 연 사람은 응원만 남길 수 있고, 받은 응원은 너만 볼 수 있어! 오면 바로 알려줄게!',smart:(first?'아래 링크를 공유해. ':'')+'수신자는 쓰기만 가능, 읽기는 너만 가능해.'}));
+};
+const baseCheerView=cheerView;
+cheerView=function(){
+  const html=baseCheerView();if(isCoach())return html;
+  const n=cheerMsgs().length,p=P();
+  const line=!cheerOn()?(n?{warm:'응원 링크는 닫혀 있어. 받은 마음들은 여기 그대로 있어.',kind:'링크는 닫혀 있지만 받은 응원은 여기 다 있어!',smart:'링크 닫힘. 받은 응원 '+n+'개 보관 중.'}[p]:{warm:'응원 링크를 만들어서 보내면, 친구가 남긴 마음을 내가 전해줄게.',kind:'응원 링크 만들어서 보내보자! 응원 오면 내가 전해줄게!',smart:'링크를 만들어 공유하면 응원이 여기 쌓여.'}[p])
+    :s.cheer.gone?{warm:'응원 링크가 오래 쓰이지 않아서 닫혔어. 괜찮으면 새 링크를 만들어줘.',kind:'링크가 오래돼서 닫혔어! 새 링크 만들어볼까?',smart:'링크 만료. 새로 만들어.'}[p]
+    :n?{warm:'지금까지 응원 '+n+'개 받았어. 힘들 때 하나씩 꺼내 봐. 다 너를 위한 말이야.',kind:'응원을 '+n+'개나 받았어! 너 정말 사랑받고 있어!',smart:'받은 응원 '+n+'개. 동기 떨어질 때 다시 읽어.'}[p]
+    :{warm:'아직 온 응원이 없어. 괜찮아, 한 명에게만 먼저 보내볼까?',kind:'아직 응원이 없네! 한 명한테 먼저 보내볼까?',smart:'응원 0개. 한 명에게 먼저 링크를 보내.'}[p];
+  return html.replace(/(<section class="card momo">[\s\S]*?<p class="bubble">)[\s\S]*?(<\/p>)/,'$1'+line+'$2');
+};
+
+// ── 시간 분석 · 모모의 한마디 / 습관 시도 ──
+const baseInsight=insight;
+insight=function(n){
+  if(isCoach())return baseInsight(n);
+  const [t,m]=types.map(x=>[x,minutes(x,n,true)]).sort((a,b)=>b[1]-a[1])[0];
+  if(!m)return pickBy({warm:'아쉽다고 표시한 시간이 아직 없어. 꼭 필요했던 쉼은 편하게 기록해줘.',kind:'아쉬운 시간이 아직 없어! 잘하고 있어!',smart:'아쉬움 표시 기록 없음. 줄이고 싶은 활동을 표시하면 분석해줄게.'});
+  const tip={'폰 사용':'폰 들기 전에 끝낼 시각부터 정해.','식사':'식사 뒤 첫 공부를 한 문제로 고정해.','이동':'이동 중엔 오답 1개만 복습해.'}[t]||'이 활동 뒤 복귀 시각을 미리 정해.';
+  return pickBy({warm:'줄이고 싶다고 고른 시간 중 '+iGa(t)+' '+dur(m)+'으로 제일 길었어. 자책하진 말고, 다음엔 조금만 일찍 돌아와 보자.',kind:'줄이고 싶은 시간 중 '+iGa(t)+' '+dur(m)+'으로 제일 길었네! 괜찮아, 다음엔 같이 조금씩 줄여보자!',smart:t+' '+dur(m)+', 줄이고 싶은 시간 1위. '+tip});
+};
+const basePickHabit=pickHabit;
+pickHabit=function(i){
+  basePickHabit(i);if(isCoach())return;
+  setBubble(pickBy({
+    warm:['시작이 부담됐구나. 그럴 수 있어. 밥 먹기 전에 돌아와서 풀 오답 하나만 골라둬 볼까?','쉬고 싶은 마음도 소중해. 돌아와서 펼 문제만 미리 골라두면 마음이 조금 가벼울 거야.','괜찮아, 천천히 알아가자. 오답 하나만 미리 골라둬 볼까?'],
+    kind:['시작이 부담됐구나! 그럼 밥 먹기 전에 풀 문제 하나만 골라두자! 금방 할 수 있어!','쉬고 싶을 수 있지! 돌아와서 펼 문제만 미리 골라두면 훨씬 쉬울 거야!','괜찮아! 오답 하나 미리 골라두는 것부터 같이 해보자!'],
+    smart:['시작 비용 문제야. 식사 전에 복귀 후 풀 문제를 미리 정해.','휴식 욕구는 정상. 복귀 직후 할 일을 미리 정하면 지연이 줄어.','원인 불명이면 실험해봐. 식사 전 오답 1개 선정, 7일 비교.']
+  })[i]);
+};
+
+// ── 과목별 공부시간 ──
+const baseSubjectCard=subjectCard;
+subjectCard=function(){
+  const html=baseSubjectCard();if(isCoach())return html;
+  const label=['오늘','최근 7일','최근 30일'][[1,7,30].indexOf(period)],rows=subjectMinutes(period),total=rows.reduce((n,x)=>n+x[1],0),named=rows.filter(x=>x[0]),missing=subjectList().filter(x=>!rows.some(r=>r[0]===x)),p=P();
+  const ms=missing.slice(0,2).join('·')+(missing.length>2?' 등':'');
+  let line;
+  if(!total)line={warm:label+' 공부 기록이 생기면 과목별로 모아줄게. 천천히 해도 돼.',kind:label+' 기록이 생기면 과목별로 예쁘게 모아줄게!',smart:label+' 기록 없음. 과목을 고르고 공부하면 비중을 계산해줄게.'}[p];
+  else if(!named.length)line={warm:'과목을 고르고 공부하면 나눠서 보여줄게. 타이머 아래 ‘📚 과목’을 눌러봐.',kind:'과목 고르고 공부하면 나눠서 보여줄게! 타이머 아래 ‘📚 과목’을 눌러봐!',smart:'과목 미지정. 타이머 아래 ‘📚 과목’에서 지정해.'}[p];
+  else{const [top,m]=named[0];line={warm:label+' '+top+' 공부를 제일 많이 했네('+dur(m)+'). 애썼어.'+(missing.length?' '+ms+(missing.length>2?'은':eunNeun(missing.slice(0,2).at(-1)))+' 쉬엄쉬엄 한 문제만 봐도 좋아.':''),kind:label+' '+top+' 공부를 제일 많이 했어('+dur(m)+')! 멋져!'+(missing.length?' '+ms+'도 한 문제만 같이 해볼까?':''),smart:label+' 최다 '+top+' '+dur(m)+' ('+Math.round(m/total*100)+'%).'+(missing.length?' 기록 없는 과목: '+ms+'. 우선 배정해.':'')}[p]}
+  return html.replace(/<p class="bubble">[\s\S]*?<\/p>(<\/section>)$/,'<p class="bubble">'+line+'</p>$1');
+};
+
+// ── 오답 메모장 첫마디 ──
+const baseWrongView=wrongView;
+wrongView=function(){
+  const html=baseWrongView();if(isCoach())return html;
+  const all=wrongList(),pick=x=>!wrongFilter||x.subject===wrongFilter,due=wrongDue().filter(pick).length,later=all.filter(x=>!x.done&&x.due>day()&&pick(x)).sort((a,b)=>a.due<b.due?-1:1),next=later[0]?later[0].due.slice(5).replace('-','/'):'',p=P();
+  const line=!all.length?{warm:'틀린 문제를 적어두면 내일, 3일 뒤, 7일 뒤에 내가 살며시 꺼내줄게.',kind:'틀린 문제 적어두면 1·3·7일 뒤에 내가 꺼내줄게! 같이 정복하자!',smart:'오답은 1·3·7일 간격으로 복습하면 오래 남아. 적어둬.'}[p]
+    :due?{warm:'다시 볼 오답이 '+due+'개야. 천천히 하나씩만 보자.',kind:'오늘 다시 볼 오답 '+due+'개! 하나씩 같이 해치우자!',smart:'오늘 복습 대상 '+due+'개. 답을 먼저 떠올린 뒤 확인해.'}[p]
+    :{warm:'오늘 볼 오답은 다 봤어. 수고했어.'+(next?' 다음은 '+next+'에 꺼내줄게.':''),kind:'오늘 오답 다 봤어! 대단해!'+(next?' 다음은 '+next+'에 만나!':''),smart:'오늘 복습 완료.'+(next?' 다음 복습 '+next+'.':'')}[p];
+  return html.replace(/(<section class="card momo">[\s\S]*?<p class="bubble">)[\s\S]*?(<\/p>)/,'$1'+line+'$2');
+};
+
+// ── 말 걸기 첫마디 · 하루 마감 · 기분 고르기 · 목표 줄이기 · 집중 시간 ──
+const baseTalkV=talk;
+talk=function(){baseTalkV();if(isCoach())return;setBubble(pickBy({warm:'나 여기 있어. 천천히 얘기해줘. 지금 마음은 어때?',kind:'불렀어? 헤헤, 반가워! 지금 기분 어때?',smart:'응. 무슨 일이야?'}))};
+const baseDiaryV=diary;
+diary=function(){baseDiaryV();if(isCoach())return;const b=$('sheet').querySelector('.bubble');if(b)b.innerHTML=b.innerHTML.replace('오늘의 너에게 어떤 도장을 줄까?',pickBy({warm:'오늘 하루도 정말 애썼어. 어떤 도장을 줄까?',kind:'오늘도 멋졌어! 어떤 도장을 줄까?',smart:'오늘 도장을 골라.'}))};
+const baseMoodSheet=moodSheet;
+moodSheet=function(){baseMoodSheet();if(isCoach())return;setBubble(pickBy({warm:'지금 마음에 맞는 걸 골라줘. 어떤 마음이든 괜찮아.',kind:'지금 기분 어때? 골라줘!',smart:'현재 상태를 골라.'}))};
+const baseLightDay=lightDay;
+lightDay=function(){baseLightDay();if(isCoach())return;const g=dur(config().goal);setBubble(pickBy({warm:'오늘 목표를 '+g+'으로 줄였어. 그것만 해도 충분히 잘한 거야.',kind:'목표를 '+g+'으로 줄였어! 가볍게 해보자!',smart:'목표 '+g+'으로 조정 완료.'}))};
+const baseRestDay=restDay;
+restDay=function(){baseRestDay();if(isCoach())return;const m=minutes('공부');setBubble(pickBy({warm:(m?'오늘 '+dur(m)+'까지 한 것만으로 충분해. ':'')+'푹 쉬자. 내일 아침에 다시 옆자리 비워둘게.',kind:(m?'오늘 '+dur(m)+' 한 걸로 마무리! ':'')+'푹 쉬고 내일 또 만나자!',smart:(m?'오늘 '+dur(m)+'로 종료. ':'')+'수면 확보하고 내일 재개.'}))};
+const basePickFocus=pickFocus;
+pickFocus=function(){basePickFocus();if(isCoach())return;setBubble(pickBy({warm:'정한 시간이 끝나면 살며시 알려줄게. 힘들면 언제든 쉬어도 돼.',kind:'시간을 정하면 끝날 때 신나게 알려줄게!',smart:'집중 시간을 정해. 끝나면 알릴게.'}))};
 render();
