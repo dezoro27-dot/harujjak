@@ -7,6 +7,7 @@ import { Vault, VAULT_MAX_CHARS } from './vault';
 export { Vault };
 import { CheerBox, CHEER_EMOJIS, boxOf } from './cheer';
 export { CheerBox };
+import { CHAT_MODEL, CHAT_PER_DAY, CHAT_PER_DEVICE, chatMessages, replyText, systemPrompt, type ChatRecord } from './chat';
 import { sendPush, type PushSubscriptionJSON, type VapidKeys } from './webpush';
 import { localDate, nextDaily, nextWake, nextWeekly, validTime, type Daily, type Shot, type Vitamin, type Weekly } from './schedule';
 
@@ -14,6 +15,7 @@ export interface Env {
   DEVICE: DurableObjectNamespace<Device>;
   VAULT: DurableObjectNamespace<Vault>;
   CHEER: DurableObjectNamespace<CheerBox>;
+  AI: { run(model: string, input: unknown, opts?: unknown): Promise<unknown> };
   VAPID_PUBLIC_KEY: string;
   VAPID_PRIVATE_JWK: string;
   VAPID_SUBJECT: string;
@@ -74,6 +76,17 @@ export class Device extends DurableObject<Env> {
     const res = await sendPush(sub, { title, body, tag, url }, vapidFrom(this.env));
     if (res.status === 404 || res.status === 410) await this.off();
     return res.status;
+  }
+
+  // AI 대화 횟수 세기(UTC 날짜별). 한도를 넘으면 false
+  async bump(limit: number) {
+    const key = 'chat:' + new Date().toISOString().slice(0, 10);
+    const n = (await this.ctx.storage.get<number>(key)) ?? 0;
+    if (n >= limit) return false;
+    await this.ctx.storage.put(key, n + 1);
+    const old = (await this.ctx.storage.list({ prefix: 'chat:' })).keys();
+    for (const k of old) if (k !== key) await this.ctx.storage.delete(k);
+    return true;
   }
 
   async off() {
@@ -232,6 +245,24 @@ export default {
     if (!/^[a-zA-Z0-9-]{8,64}$/.test(deviceId)) return bad('bad device');
     const stub = env.DEVICE.get(env.DEVICE.idFromName(deviceId));
 
+    if (url.pathname === '/chat') {
+      const messages = chatMessages(data.messages);
+      if (!messages) return bad('bad messages');
+      if (!(await stub.bump(CHAT_PER_DEVICE))) return Response.json({ error: 'device-limit' }, { status: 429, headers });
+      if (!(await env.DEVICE.get(env.DEVICE.idFromName('__chat_total__')).bump(CHAT_PER_DAY))) return Response.json({ error: 'daily-limit' }, { status: 429, headers });
+      try {
+        const input = { messages: [{ role: 'system', content: systemPrompt((data.record ?? {}) as ChatRecord) }, ...messages], max_tokens: 260, temperature: 0.7, reasoning_effort: 'none', chat_template_kwargs: { enable_thinking: false } };
+        let reply = '';
+        for (let i = 0; i < 2 && !reply; i++) {
+          try { reply = replyText(await env.AI.run(CHAT_MODEL, input)); } catch (e) { if (i) throw e; }
+        }
+        if (!reply) return Response.json({ error: 'empty' }, { status: 502, headers });
+        return Response.json({ reply }, { headers });
+      } catch (e) {
+        console.log('ai failed', String(e));
+        return Response.json({ error: 'ai' }, { status: 503, headers });
+      }
+    }
     if (url.pathname === '/off') {
       await stub.off();
       return Response.json({ ok: true }, { headers });
