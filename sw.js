@@ -1,6 +1,6 @@
 // 오프라인에서도 열리게: 화면 파일을 저장해 두고, 인터넷이 되면 항상 새 파일을 먼저 받는다(network-first).
-const CACHE='harujjak-v19';
-const FILES=['./','index.html','style.css','companion.js','planner.js','snacks.js','chat.js','demo.js','wrong.js','app.js','install.js','push-config.js','push.js','subjects.js','exam.js','week.js','vault.js','mood.js','focus.js','photo.js','dress.js','cheer.js','study.webp','rest.webp','away.webp','back.webp','icon-192.png','manifest.webmanifest'];
+const CACHE='harujjak-v20';
+const FILES=['./','index.html','style.css','companion.js','planner.js','snacks.js','chat.js','demo.js','wrong.js','app.js','install.js','push-config.js','push.js','subjects.js','exam.js','week.js','vault.js','mood.js','focus.js','photo.js','dress.js','cheer.js','voice.js','study.webp','rest.webp','away.webp','back.webp','icon-192.png','manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
