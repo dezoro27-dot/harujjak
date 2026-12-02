@@ -41,13 +41,34 @@ function pushWeekly(){
   const mon=mondayOf(day());
   return {dow:0,time:weeklyTime(),offset:new Date().getTimezoneOffset(),skipDate:s.weeks?.[mon]?.seen?addDays(mon,6):''};
 }
+// 아침·잘 시간 알림. 문구는 다음 알림 날짜 기준으로 미리 만들어 두고, 앱을 한동안 안 열면 서버가 기본 문구를 보낸다.
+const morningTime=()=>ui.morningTime??'08:00';
+const bedBefore=()=>ui.bedBefore??30;
+function nextDateFor(time){return clock(Date.now())<time?day():addDays(day(),1)}
+function shiftTime(time,min){const [h,m]=time.split(':').map(Number);const t=((h*60+m-min)%1440+1440)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function morningBody(date){
+  const wrong=(s.wrong||[]).filter(w=>!w.done&&w.due<=date).length;
+  let exam='';if(typeof nextExam==='function'){const e=nextExam();if(e){const n=daysUntil(e.date)-daysUntil(date);if(n>0)exam=(e.name||'시험')+' D-'+n+'. ';else if(n===0)return '좋은 아침! 오늘 '+(e.name||'시험')+' 날이야. 지금까지 쌓은 시간 다 네 편이야. 잘 다녀와!'}}
+  return '좋은 아침! '+exam+(s.goal?'오늘 목표는 '+dur(s.goal):'오늘도 옆자리 비워뒀어')+(wrong?(s.goal?', ':'. ')+'다시 볼 오답은 '+wrong+'개':'')+'. 첫 한 문제만 같이 펴보자.';
+}
+function bedBody(){
+  const [a,b]=bounds(1),studied=Math.round(s.logs.filter(x=>x.type==='공부').reduce((n,x)=>n+Math.max(0,Math.min(x.end,b)-Math.max(x.start,a)),0)/60000);
+  const left=bedBefore()>=60?'1시간':'30분';
+  return (studied?'오늘 '+dur(studied)+' 공부했어. ':'오늘도 수고했어. ')+left+' 뒤면 잘 시간이야. '+(s.note?'“'+s.note.slice(0,30)+'”는 내일 이어보자.':'내일 이어볼 곳 하나만 표시하고 쉬자.');
+}
+function pushDailies(){
+  const off=new Date().getTimezoneOffset(),list=[];
+  if(morningTime()){const d=nextDateFor(morningTime());list.push({tag:'morning',time:morningTime(),offset:off,body:morningBody(d),bodyDate:d,fallback:'좋은 아침! 오늘도 옆자리 비워뒀어. 첫 한 문제만 같이 펴보자.'})}
+  if(bedBefore()&&s.bed){const t=shiftTime(s.bed,bedBefore()),d=nextDateFor(t);list.push({tag:'bedtime',time:t,offset:off,body:d===day()?bedBody():'',bodyDate:d,fallback:'곧 잘 시간이야. 오늘도 수고했어. 휴대폰 내려놓고 푹 자자.'})}
+  return list;
+}
 let pushSig='',pushBusy=false;
 async function pushSync(force){
   if(!pushOn()||!pushSupported()||Notification.permission!=='granted'||pushBusy)return;
-  const shots=pushShots(),vitamin=pushVitamin(),weekly=pushWeekly(),sig=JSON.stringify([shots,vitamin,weekly]);
+  const shots=pushShots(),vitamin=pushVitamin(),weekly=pushWeekly(),dailies=pushDailies(),sig=JSON.stringify([shots,vitamin,weekly,dailies]);
   if(!force&&sig===pushSig)return;
   pushBusy=true;
-  try{await pushPost('/sync',{subscription:await pushSubscription(),shots,vitamin,weekly});pushSig=sig;ui.pushError='';}
+  try{await pushPost('/sync',{subscription:await pushSubscription(),shots,vitamin,weekly,dailies});pushSig=sig;ui.pushError='';}
   catch(e){ui.pushError=String(e.message||e)}
   pushBusy=false;saveUi();
 }
@@ -57,7 +78,7 @@ async function enablePush(){
   if(perm!=='granted')return pop('알림이 꺼져 있어','<p class="bubble">휴대폰 설정에서 이 앱의 알림을 허용해야 보낼 수 있어. 허용한 뒤 다시 켜줘.</p>');
   ui.push=true;saveUi();
   try{await pushPost('/test',{subscription:await pushSubscription()});await pushSync(true);
-    pop('알림 켰어!','<img class="welcome" src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">시험 알림 하나 보냈어. 앞으로 앱을 닫아도 다녀올 시간, 비타민, 일정 5분 전, 일요일 저녁 8시 한 주 돌아보기를 알려줄게. 스트레칭은 공부를 끊지 않게 앱 안에서만 물어볼게.</p>');
+    pop('알림 켰어!','<img class="welcome" src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">시험 알림 하나 보냈어. 앞으로 앱을 닫아도 아침 8시, 잘 시간 30분 전, 다녀올 시간, 비타민, 일정 5분 전, 일요일 저녁 8시 한 주 돌아보기를 알려줄게. 시각은 하루 설정에서 바꿀 수 있어. 스트레칭은 공부를 끊지 않게 앱 안에서만 물어볼게.</p>');
   }catch(e){ui.push=false;saveUi();pop('지금은 연결이 안 돼','<p class="bubble">알림 서버에 연결하지 못했어. 인터넷을 확인하고 잠시 뒤 다시 켜줘.</p>')}
 }
 async function disablePush(){
@@ -72,7 +93,7 @@ function pushBlockedReason(){
 }
 function pushSettingsHtml(){
   const on=pushOn()&&pushSupported()&&Notification.permission==='granted';
-  return '<div class="pushBox"><label><input type="checkbox" id="pushOpt" style="display:inline;width:auto"'+(on?' checked':'')+'> 앱을 닫아도 알림 받기</label><small>다녀올 시간 · 10분 휴식 끝 · 비타민 · 고정 일정 5분 전 · 일요일 저녁 한 주 돌아보기. 스트레칭은 공부를 끊지 않게 앱 안에서만 알려줘.'+(isIOS&&!standalone()?' 아이폰은 홈 화면 앱에서만 켤 수 있어.':'')+'</small>'+(on?'<label class="inline">일요일 저녁 돌아보기 알림 <select id="weeklyOpt">'+['','18:00','19:00','20:00','21:00','22:00'].map(v=>'<option value="'+v+'"'+(v===weeklyTime()?' selected':'')+'>'+(v||'끄기')+'</option>').join('')+'</select></label><button type="button" class="text" id="pushTest">시험 알림 보내기</button>':'')+(on&&ui.pushError?'<small class="err">마지막 연결 실패 · 다음에 앱을 열면 다시 시도할게.</small>':'')+'</div>';
+  return '<div class="pushBox"><label><input type="checkbox" id="pushOpt" style="display:inline;width:auto"'+(on?' checked':'')+'> 앱을 닫아도 알림 받기</label><small>아침 · 잘 시간 · 다녀올 시간 · 10분 휴식 끝 · 비타민 · 고정 일정 5분 전 · 일요일 저녁 한 주 돌아보기. 스트레칭은 공부를 끊지 않게 앱 안에서만 알려줘.'+(isIOS&&!standalone()?' 아이폰은 홈 화면 앱에서만 켤 수 있어.':'')+'</small>'+(on?'<label class="inline">아침 알림 <select id="morningOpt">'+['','06:00','06:30','07:00','07:30','08:00','08:30','09:00','10:00'].map(v=>'<option value="'+v+'"'+(v===morningTime()?' selected':'')+'>'+(v||'끄기')+'</option>').join('')+'</select></label><label class="inline">잘 시간 알림 <select id="bedOpt">'+[[0,'끄기'],[30,'30분 전'],[60,'1시간 전']].map(([v,l])=>'<option value="'+v+'"'+(v===bedBefore()?' selected':'')+'>'+l+'</option>').join('')+'</select><small class="hint">취침 '+esc(s.bed||'')+' 기준</small></label><label class="inline">일요일 저녁 돌아보기 알림 <select id="weeklyOpt">'+['','18:00','19:00','20:00','21:00','22:00'].map(v=>'<option value="'+v+'"'+(v===weeklyTime()?' selected':'')+'>'+(v||'끄기')+'</option>').join('')+'</select></label><button type="button" class="text" id="pushTest">시험 알림 보내기</button>':'')+(on&&ui.pushError?'<small class="err">마지막 연결 실패 · 다음에 앱을 열면 다시 시도할게.</small>':'')+'</div>';
 }
 const baseRender2=render;
 render=function(){baseRender2();pushSync()};
@@ -81,6 +102,8 @@ settings=function(){
   baseSettings2();
   $('sheet').querySelector('.extra').insertAdjacentHTML('beforeend',pushSettingsHtml());
   $('pushOpt').onchange=async e=>{if(e.target.checked)await enablePush();else await disablePush();if(modal.open&&$('pushOpt'))settings()};
+  if($('morningOpt'))$('morningOpt').onchange=e=>{ui.morningTime=e.target.value;saveUi();pushSync(true)};
+  if($('bedOpt'))$('bedOpt').onchange=e=>{ui.bedBefore=+e.target.value;saveUi();pushSync(true)};
   if($('weeklyOpt'))$('weeklyOpt').onchange=e=>{ui.weeklyTime=e.target.value;saveUi();pushSync(true)};
   if($('pushTest'))$('pushTest').onclick=async()=>{try{await pushPost('/test',{subscription:await pushSubscription()});$('pushTest').textContent='보냈어! 잠시 뒤 확인해봐'}catch{$('pushTest').textContent='연결 실패 · 다시 눌러줘'}};
 };

@@ -48,3 +48,4 @@
 .pushBox label.inline{display:flex;align-items:center;gap:8px;font-weight:600;margin:10px 0 4px}.pushBox label.inline select{width:auto;margin:0;padding:6px}
 .vaultBox{border-top:1px dashed #d8dbcd;margin-top:14px;padding-top:12px}.vaultBox small{display:block;margin:2px 0 8px}
 .code{font:700 22px/1.4 ui-monospace,monospace;letter-spacing:1px;text-align:center;background:#f4f6ee;border:2px dashed #b9c6a8;border-radius:12px;padding:14px 8px;margin:10px 0;user-select:all;word-break:break-all}
+.pushBox .hint{display:inline;margin:0;font-weight:400}

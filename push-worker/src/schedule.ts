@@ -29,9 +29,12 @@ export function nextWeekly(dow: number, time: string, offset: number, from: numb
   }
   return Infinity;
 }
+/** 매일 알림(아침·잘 시간 등). body는 bodyDate(현지 날짜)에만 쓰고, 다른 날엔 fallback을 보낸다(앱을 한동안 안 열어도 오게). */
+export interface Daily { tag: string; time: string; offset: number; skipDate: string; body: string; bodyDate: string; fallback: string; next: number }
 export const validTime = (t: unknown): t is string => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
-export function nextWake(shots: Shot[], vitamin: Vitamin | null, weekly: Weekly | null = null): number {
+export function nextWake(shots: Shot[], vitamin: Vitamin | null, weekly: Weekly | null = null, dailies: Daily[] = []): number {
   let t = Infinity;
+  for (const d of dailies) t = Math.min(t, d.next);
   for (const s of shots) t = Math.min(t, s.at);
   if (vitamin) t = Math.min(t, vitamin.next);
   if (weekly) t = Math.min(t, weekly.next);
