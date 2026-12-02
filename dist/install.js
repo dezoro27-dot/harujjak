@@ -12,7 +12,7 @@ addEventListener('appinstalled',()=>{installEvent=null;ui.installed=true;saveUi(
 function installHelp(){
   if(installEvent){installEvent.prompt();installEvent.userChoice.finally(()=>{installEvent=null;render()});return}
   pop('홈 화면에 모모 두기',isIOS?
-    '<img class="welcome" src="icon-192.png" alt="하루짝 아이콘"><ol class="steps"><li><b>사파리</b>에서 이 페이지를 열어줘.</li><li>아래쪽 <b>공유 버튼</b>(네모에 위 화살표)을 눌러.</li><li><b>홈 화면에 추가</b>를 고르고 <b>추가</b>를 누르면 끝!</li></ol><small>홈 화면 아이콘으로 열면 앱처럼 전체 화면으로 열리고, 인터넷이 약해도 열려. 아이폰은 홈 화면 앱과 사파리가 기록을 따로 저장해. 그래서 기록이 쌓이기 전에, 처음부터 홈 화면 아이콘으로 쓰는 걸 추천해.</small>':
+    '<img class="welcome" src="icon-192.png" alt="하루짝 아이콘"><ol class="steps"><li><b>사파리</b>에서 이 페이지를 열어줘.</li><li>아래쪽 <b>공유 버튼</b>(네모에 위 화살표)을 눌러.</li><li><b>홈 화면에 추가</b>를 고르고 <b>추가</b>를 누르면 끝!</li></ol><small>홈 화면 아이콘으로 열면 앱처럼 전체 화면으로 열리고, 인터넷이 약해도 열려. 아이폰은 홈 화면 앱과 사파리가 기록을 따로 저장해. 사파리에서 쓰던 기록은 하루 설정의 ‘기록 백업 받기’로 받은 뒤, 홈 화면 앱에서 ‘백업 파일 불러오기’로 옮기면 돼.</small>':
     '<img class="welcome" src="icon-192.png" alt="하루짝 아이콘"><ol class="steps"><li><b>크롬</b>에서 오른쪽 위 <b>⋮ 메뉴</b>를 눌러.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 고르면 끝!</li></ol><small>홈 화면 아이콘으로 열면 앱처럼 열리고, 인터넷이 약해도 열려.</small>');
 }
 function hideInstallHint(){ui.hideHint=true;saveUi();render()}
