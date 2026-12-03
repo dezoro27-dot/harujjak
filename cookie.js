@@ -62,6 +62,7 @@ function checkCookies(){
   const t=cookieState();
   if(!Number.isFinite(ui.cookieSeen)||t.earned<ui.cookieSeen){ui.cookieSeen=t.earned;saveUi();return}
   const n=t.earned-ui.cookieSeen;if(n<=0||document.hidden)return;
+  if(typeof longStudy==='function'&&longStudy())return; // 깜빡한 타이머인지 확인한 뒤에 알려준다
   if(s.running?.type==='공부'){ui.cookieSeen=t.earned;saveUi();cookieToast(cookieToastLine(n,t));return}
   if(modal.open)return; // 다른 창이 닫힌 뒤에 보여준다
   ui.cookieSeen=t.earned;saveUi();cookieBaked(n,t);
@@ -132,4 +133,12 @@ const baseSnackShopCookie=snackShop;
 snackShop=function(message=''){
   if(String(message).startsWith('교환했어!')){const last=readSnacks().history.at(-1);if(last)return cookieSpent(last)}
   return baseSnackShopCookie(message);
+};
+
+// 백업·복구 코드로 기록을 되살리면 원래 있던 쿠키라서 '구워졌어' 창을 띄우지 않는다
+const baseConfirmBackupCookie=confirmBackup;
+confirmBackup=function(...args){
+  const r=baseConfirmBackupCookie(...args),btn=$('doImport');
+  if(btn&&btn.onclick){const orig=btn.onclick;btn.onclick=function(e){delete ui.cookieSeen;saveUi();return orig.call(this,e)}}
+  return r;
 };
