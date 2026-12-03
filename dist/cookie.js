@@ -76,3 +76,60 @@ const baseRenderCookie=render;
 render=function(){baseRenderCookie();setTimeout(checkCookies,400)};
 modal.addEventListener('close',()=>setTimeout(checkCookies,600));
 setInterval(checkCookies,30000);
+
+// ── 보상함에서 쿠키 쓸 때: 바꿀까 창(쿠키 줄 → 보상)과 받은 보상 창(쿠키가 선물상자로 쏙) ──
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ckTrade{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 4px;padding:14px 10px;border-radius:16px;background:#fcf2df;flex-wrap:wrap}'+
+'.ckTrade .jar{font-size:26px;letter-spacing:-6px;animation:ckWiggle 1.8s ease-in-out infinite}.ckTrade .jar small{letter-spacing:0;font-size:14px;color:#8a6230;font-weight:700;margin-left:8px}'+
+'.ckTrade .arrow{font-size:20px;color:#bd9150;animation:ckNudge 1.2s ease-in-out infinite}.ckTrade .prizeName{font-weight:750;color:#6b4c22;background:#fff;border-radius:12px;padding:6px 10px;border:1px dashed #d9b77c}'+
+'.ckLeft{text-align:center;color:#7a6a52;font-size:14px;margin:4px 0 10px}'+
+'.giftStage{position:relative;height:140px;margin:4px 0 12px;border-radius:18px;background:radial-gradient(circle at 75% 60%,#ffe7c2 0,#fbe6c8 40%,#f4ecdd 75%);overflow:hidden}'+
+'.giftStage .fly{position:absolute;top:58px;font-size:30px;animation:ckFly .8s ease-in both}'+
+'.giftStage .box,.giftStage .open{position:absolute;left:70%;top:34px;font-size:60px;line-height:1}'+
+'.giftStage .box{animation:ckShake .5s ease-in-out 1.2s 2,ckHide .01s linear 2.3s forwards}.giftStage .open{opacity:0;animation:ckBurst .7s cubic-bezier(.3,1.6,.5,1) 2.3s forwards}'+
+'.giftStage .conf{position:absolute;font-size:18px;opacity:0;animation:ckConf 1.4s ease-out 2.4s forwards}'+
+'.giftStage img{position:absolute;left:4px;bottom:0;height:74px}'+
+'@keyframes ckFly{0%{opacity:0;transform:translateY(10px)}20%{opacity:1;transform:none}100%{left:73%;opacity:0;transform:translateY(-6px) scale(.35) rotate(200deg)}}'+
+'@keyframes ckShake{0%,100%{transform:none}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}@keyframes ckHide{to{opacity:0}}'+
+'@keyframes ckBurst{0%{opacity:0;transform:scale(.3)}100%{opacity:1;transform:none}}'+
+'@keyframes ckConf{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(160deg)}}'+
+'@keyframes ckWiggle{0%,100%{transform:none}50%{transform:translateY(-3px)}}@keyframes ckNudge{0%,100%{transform:none}50%{transform:translateX(4px)}}'+
+'@media(prefers-reduced-motion:reduce){.ckTrade *,.giftStage *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}'+
+'</style>');
+
+function cookieJar(n){return '🍪'.repeat(Math.min(n,6))+(n>6?'<small>×'+n+'</small>':'')}
+function spendLine(kind,name,cost,left){
+  const p=typeof persona==='function'?persona():'coach',q='‘'+name+'’';
+  return ({
+    ask:{coach:q+', 쿠키 '+cost+'개로 바꿀까? 바꾸면 '+left+'개 남아.',warm:q+', 기다렸지? 쿠키 '+cost+'개 쓰면 '+left+'개 남아. 편하게 정해.',kind:q+' 고를래? 쿠키 '+cost+'개면 돼! 바꾸고 나면 '+left+'개 남아!',smart:q+' = 쿠키 '+cost+'개. 교환 후 잔액 '+left+'개.'},
+    done:{coach:'쿠키 '+cost+'개로 '+q+' 교환 완료! 마음 편히 즐기고 와. 다녀와서 다음 쿠키 같이 굽자.',warm:'애써 모은 쿠키 '+cost+'개로 '+q+' 받았어. 미안해하지 말고 푹 즐기고 와. 넌 그럴 자격 충분해.',kind:'냠냠! 쿠키 '+cost+'개로 '+q+' 획득! 신나게 즐기고 와!',smart:'쿠키 '+cost+'개 사용 → '+q+'. 남은 쿠키 '+left+'개. 끝나는 시각을 정해두고 즐기면 복귀가 쉬워.'}
+  })[kind][p]||'';
+}
+confirmSnack=function(id){
+  const item=readSnacks().menu.find(x=>x.id===id);if(!item)return snackShop();
+  const bal=snackTotals(items(),readSnacks().history).balance;
+  pop('🍪 쿠키로 바꿀까?','<div class="ckTrade"><span class="jar">'+cookieJar(item.cost)+'</span><span class="arrow">➜</span><span class="prizeName">'+esc(item.name)+'</span></div>'+
+    '<p class="ckLeft">지금 '+bal+'개 → 바꾸면 '+(bal-item.cost)+'개</p><p class="bubble">'+esc(spendLine('ask',item.name,item.cost,bal-item.cost))+'</p>'+
+    '<div class="buttons"><button id="redeem" class="primary">🍪 쿠키 쓰기</button><button onclick="snackShop()">다시 고르기</button></div>');
+  $('redeem').onclick=e=>{e.currentTarget.disabled=true;
+    changeSnacks(data=>{const current=data.menu.find(x=>x.id===id);
+      if(!current||current.name!==item.name||current.cost!==item.cost)return '보상이 바뀌었어. 다시 골라줘.';
+      if(snackTotals(items(),data.history).balance<current.cost)return '아직 간식이 조금 더 필요해.';
+      data.history.push({...current,at:Date.now()});return '교환했어! '+current.name+', 즐겁게 다녀와.'})};
+};
+function cookieSpent(item){
+  const left=snackTotals(items(),readSnacks().history).balance,n=Math.min(item.cost,5);
+  const fly=Array.from({length:n},(_,i)=>'<span class="fly" style="left:'+(16+i*9)+'%;animation-delay:'+(i*.18)+'s">🍪</span>').join('');
+  const conf=[['-60px','-40px','🎉'],['50px','-46px','✨'],['-30px','40px','⭐'],['46px','36px','🎊'],['0px','-56px','💛']].map(([x,y,e])=>'<span class="conf" style="left:76%;top:56px;--x:'+x+';--y:'+y+'">'+e+'</span>').join('');
+  pop('🎁 보상 도착!','<div class="giftStage"><img src="back.webp" alt="'+POSE_ALT.back+'">'+fly+'<span class="box">🎁</span><span class="open">🥳</span>'+conf+'</div>'+
+    '<p class="bubble">'+esc(spendLine('done',item.name,item.cost,left))+'</p>'+
+    '<div class="ckStats"><div><b>'+item.cost+'개</b><small>쓴 쿠키</small></div><div><b>'+left+'개</b><small>남은 쿠키</small></div></div>'+
+    '<div class="buttons"><button class="primary" id="ckGo">즐기고 올게!</button><button id="ckBack">보상함 보기</button></div>');
+  $('ckGo').onclick=()=>modal.close();$('ckBack').onclick=()=>snackShop();
+  try{navigator.vibrate?.([30,40,30,40,60])}catch{}
+}
+const baseSnackShopCookie=snackShop;
+snackShop=function(message=''){
+  if(String(message).startsWith('교환했어!')){const last=readSnacks().history.at(-1);if(last)return cookieSpent(last)}
+  return baseSnackShopCookie(message);
+};
