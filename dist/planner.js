@@ -39,21 +39,37 @@ function buildAgenda(from, end, target, rest, fixed, first) {
   });
   return blocks;
 }
+// 일정 창에서 모모가 하는 말. voice.js가 성격에 따라 바꾼다(기본은 이 문장 그대로).
+function planVoice(kind,d={}){
+  return {
+    intro:'오늘 꼭 지킬 일정부터 알려줘. 공부할 자리랑 쉴 시간을 같이 찾아볼게.',
+    empty:'취침 전 배치할 시간이 없어. 오늘은 여기까지 해도 좋아.',
+    pending:'지금은 '+esc(d.type||'')+' 시간. '+clock(d.due||0)+'쯤 다시 만나자.',
+    morningTitle:'오늘은 어떻게 보낼까?',morningIntro:'',
+    planTitle:'우리의 오늘 시간표',
+    plan:'공부 '+dur(d.study||0)+' 자리를 잡았어. '+(d.achievable<d.goal?'오늘 가능한 목표는 '+dur(d.achievable)+'이야.':'중간에 달라져도 같이 다시 짜자.'),
+    replanTitle:'계획이 바뀌었구나',replanResultTitle:'다녀오면 이렇게 하자',
+    replan:clock(d.due||0)+'쯤 돌아오면 공부 '+dur(d.study||0)+' 자리를 만들 수 있어. 오늘 목표는 '+dur(d.goal||0)+'으로 잡을까?',
+    conflictTitle:'지금 시간표를 보자',
+    conflict:'고정 일정과 취침 시간을 지키면 시간표에 이 활동을 넣기 어려워. 시간표를 고칠까, 그냥 시작할까?',
+    reduceTitle:'오늘의 나에게 맞추자'
+  }[kind]||'';
+}
 function studyTotal(blocks){return blocks.filter(x=>x.type==='공부').reduce((n,x)=>n+x.len,0)}
 function remainingPlan(from=Date.now(),first='',goal=config().goal,rest=config().rest??30){
   return buildAgenda(from,bedtime(s.bed,Date.now()),Math.max(0,goal-minutes('공부')),rest,s.plan,first);
 }
 function refreshAgenda(){config().agenda=remainingPlan(Math.max(Date.now(),s.comeback?.due||0))}
 function blockRows(blocks){
-  if (!blocks.length) return '<p class="empty">취침 전 배치할 시간이 없어. 오늘은 여기까지 해도 좋아.</p>';
+  if (!blocks.length) return '<p class="empty">'+planVoice('empty')+'</p>';
   return blocks.map(b=>'<div class="slot"><time>'+clock(b.start)+'–'+clock(b.start+b.len*MINUTE)+'</time><b>'+esc(b.label||b.type)+'</b><small>'+(b.fixed?'고정 · ':'')+dur(b.len)+'</small></div>').join('');
 }
 function plannerPanel(){
   const c=config(), pending=s.comeback;
   const blocks=(c.agenda||[]).filter(b=>b.start+b.len*MINUTE>Date.now());
   let html='<section class="card planner"><div class="row"><h2>모모와 함께하는 하루</h2><button class="text" onclick="morning()">'+(c.agenda?'시간표 편집':'하루 계획 짜기')+'</button></div>';
-  if(pending) html+='<div class="bubble">지금은 '+esc(pending.type)+' 시간. '+clock(pending.due)+'쯤 다시 만나자.<br><button onclick="returnChoices()">다녀왔어</button></div>';
-  if(!c.agenda) return html+'<p>오늘 꼭 지킬 일정부터 알려줘. 공부할 자리랑 쉴 시간을 같이 찾아볼게.</p></section>';
+  if(pending) html+='<div class="bubble">'+planVoice('pending',pending)+'<br><button onclick="returnChoices()">다녀왔어</button></div>';
+  if(!c.agenda) return html+'<p>'+planVoice('intro')+'</p></section>';
   if(blocks.length){
     const next=blocks[0];
     html+='<p><b>'+clock(next.start)+' · '+esc(next.label||next.type)+'</b> <small>'+dur(next.len)+'</small></p>';
@@ -64,7 +80,8 @@ function plannerPanel(){
 function startScheduled(){const b=config().agenda?.find(x=>x.start+x.len*MINUTE>Date.now());if(b)start(b.type)}
 function morning(){
   const fixed=s.plan.filter(x=>day(new Date(x.start))===day());
-  pop('오늘은 어떻게 보낼까?','<form id="morning"><label>오늘 목표 공부시간 (분)<input id="mg" type="number" min="0" max="1440" required></label><label>취침 시간<input id="mb" type="time" required></label><label>남겨둘 휴식 (분)<input id="mr" type="number" min="0" max="1440" required></label><h3>오늘의 고정 일정</h3><div id="fixed"></div><button type="button" id="addFixed">＋ 고정 일정</button><p id="planerror"></p><button class="primary">시간표 미리 보기</button></form>');
+  const intro=planVoice('morningIntro');
+  pop(planVoice('morningTitle'),(intro?'<p class="bubble">'+intro+'</p>':'')+'<form id="morning"><label>오늘 목표 공부시간 (분)<input id="mg" type="number" min="0" max="1440" required></label><label>취침 시간<input id="mb" type="time" required></label><label>남겨둘 휴식 (분)<input id="mr" type="number" min="0" max="1440" required></label><h3>오늘의 고정 일정</h3><div id="fixed"></div><button type="button" id="addFixed">＋ 고정 일정</button><p id="planerror"></p><button class="primary">시간표 미리 보기</button></form>');
   $('mg').value=config().goal;$('mb').value=s.bed;$('mr').value=config().rest??30;
   const add=(entry={type:'식사',start:Date.now(),len:30})=>{
     const row=document.createElement('div');row.className='fixedrow';
@@ -80,16 +97,16 @@ function morning(){
     const other=s.plan.filter(x=>day(new Date(x.start))!==day());
     const blocks=buildAgenda(Math.max(Date.now(),s.comeback?.due||0),bedtime(bed,Date.now()),Math.max(0,goal-minutes('공부')),rest,other.concat(entries));
     const achievable=Math.min(goal,minutes('공부')+studyTotal(blocks));
-    pop('우리의 오늘 시간표','<p class="bubble">공부 '+dur(studyTotal(blocks))+' 자리를 잡았어. '+(achievable<goal?'오늘 가능한 목표는 '+dur(achievable)+'야.':'중간에 달라져도 같이 다시 짜자.')+'</p>'+blockRows(blocks)+'<button class="primary" id="confirmPlan">이 시간표로 시작</button>');
+    pop(planVoice('planTitle'),'<p class="bubble">'+planVoice('plan',{study:studyTotal(blocks),achievable,goal,blocks})+'</p>'+blockRows(blocks)+'<button class="primary" id="confirmPlan">이 시간표로 시작</button>');
     $('confirmPlan').onclick=()=>{const c=config();if(!c.agenda&&!c.adjusted)c.original=goal;c.goal=achievable;c.adjusted=c.original!==achievable;c.rest=rest;c.agenda=blocks;s.plan=other.concat(entries);s.bed=bed;save();modal.close();render()};
   };
 }
 function replan(){
-  pop('계획이 바뀌었구나','<form id="change"><label>새로 생긴 일<select id="cause"><option>약속</option><option>병원</option><option>이동</option><option>휴식</option><option>기타</option></select></label><label>지금부터 몇 분 필요해?<input id="delay" type="number" min="1" max="1440" value="60" required></label><label>돌아온 뒤 지킬 휴식 (분)<input id="rest" type="number" min="0" max="1440" value="'+(config().rest??30)+'" required></label><button class="primary">남은 시간표 보기</button></form>');
+  pop(planVoice('replanTitle'),'<form id="change"><label>새로 생긴 일<select id="cause"><option>약속</option><option>병원</option><option>이동</option><option>휴식</option><option>기타</option></select></label><label>지금부터 몇 분 필요해?<input id="delay" type="number" min="1" max="1440" value="60" required></label><label>돌아온 뒤 지킬 휴식 (분)<input id="rest" type="number" min="0" max="1440" value="'+(config().rest??30)+'" required></label><button class="primary">남은 시간표 보기</button></form>');
   $('change').onsubmit=e=>{
     e.preventDefault();const len=+$('delay').value,rest=+$('rest').value,type=$('cause').value,due=Date.now()+len*MINUTE;
     const blocks=remainingPlan(due,'',config().goal,rest),g=Math.min(config().goal,minutes('공부')+studyTotal(blocks));
-    pop('다녀오면 이렇게 하자','<p class="bubble">'+clock(due)+'쯤 돌아오면 공부 '+dur(studyTotal(blocks))+' 자리를 만들 수 있어. 오늘 목표는 '+dur(g)+'으로 잡을까?</p>'+blockRows(blocks)+'<button class="primary" id="acceptChange">일정 시작하고 조정</button>');
+    pop(planVoice('replanResultTitle'),'<p class="bubble">'+planVoice('replan',{due,study:studyTotal(blocks),goal:g,type})+'</p>'+blockRows(blocks)+'<button class="primary" id="acceptChange">일정 시작하고 조정</button>');
     $('acceptChange').onclick=()=>{let c=config();c.goal=g;c.adjusted=true;c.rest=rest;c.agenda=blocks;start(type);s.comeback={type,due,asked:false};save();render()};
   };
 }
@@ -112,7 +129,7 @@ function returnChoices(){
   pop('돌아왔어? 옆자리 그대로야.','<img class="welcome" src="back.webp" alt="앞발을 흔드는 모모"><p class="bubble">'+comebackLine()+'</p><div class="buttons">'+order.map(([id,label])=>'<button id="'+id+'" class="'+(id===primary?'primary':'')+'">'+(s.lastReturn===label?'지난번처럼 · ':'')+label+'</button>').join('')+extend+'</div>');
   $('takeBreak').onclick=()=>resumeWith('휴식');$('one').onclick=()=>resumeWith('공부');
   if(extend)$('extend').onclick=()=>{if(!s.comeback)s.comeback={type:s.running.type};s.comeback.due=Date.now()+10*MINUTE;s.comeback.asked=false;refreshAgenda();save();modal.close();render()};
-  $('reduce').onclick=()=>{const m=minutes('공부');pop('오늘의 나에게 맞추자','<form id="smaller"><label>더 공부할 시간 (분)<input id="left" type="number" min="0" max="'+Math.max(0,config().goal-m)+'" value="0" required></label><button class="primary">새 목표 저장</button></form>');$('smaller').onsubmit=e=>{e.preventDefault();remember('오늘 목표 더 줄이기');finish();delete s.comeback;config().goal=m+(+$('left').value);config().adjusted=true;refreshAgenda();save();modal.close();render()}};
+  $('reduce').onclick=()=>{const m=minutes('공부');pop(planVoice('reduceTitle'),'<form id="smaller"><label>더 공부할 시간 (분)<input id="left" type="number" min="0" max="'+Math.max(0,config().goal-m)+'" value="0" required></label><button class="primary">새 목표 저장</button></form>');$('smaller').onsubmit=e=>{e.preventDefault();remember('오늘 목표 더 줄이기');finish();delete s.comeback;config().goal=m+(+$('left').value);config().adjusted=true;refreshAgenda();save();modal.close();render()}};
 }
 function breakDone(){
   pop('10분 쉬었어','<img class="welcome" src="study.webp" alt="책상에 앉은 모모"><p class="bubble">'+(s.note?'“'+esc(s.note)+'”부터 같이 볼까?':'이제 한 문제만 같이 볼까?')+'</p><div class="buttons"><button class="primary" id="go">한 문제 시작</button><button id="more">5분만 더 쉴래</button></div>');
@@ -124,7 +141,7 @@ function resumeWith(type,force){
   if(c.agenda&&!force){
     const blocks=remainingPlan(Date.now(),type),first=blocks[0];
     if(!first||first.fixed||first.type!==type||first.start>Date.now()+MINUTE||type==='휴식'&&first.len<10){
-      pop('지금 시간표를 보자','<p class="bubble">고정 일정과 취침 시간을 지키면 시간표에 이 활동을 넣기 어려워. 시간표를 고칠까, 그냥 시작할까?</p><div class="buttons"><button onclick="morning()">시간표 편집</button><button class="primary" id="anyway">그냥 시작할래</button></div>');
+      pop(planVoice('conflictTitle'),'<p class="bubble">'+planVoice('conflict')+'</p><div class="buttons"><button onclick="morning()">시간표 편집</button><button class="primary" id="anyway">그냥 시작할래</button></div>');
       $('anyway').onclick=()=>resumeWith(type,true);return;
     }
     if(type==='공부')first.label=label;
