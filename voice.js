@@ -329,3 +329,38 @@ restDay=function(){baseRestDay();if(isCoach())return;const m=minutes('공부');s
 const basePickFocus=pickFocus;
 pickFocus=function(){basePickFocus();if(isCoach())return;setBubble(pickBy({warm:'정한 시간이 끝나면 살며시 알려줄게. 힘들면 언제든 쉬어도 돼.',kind:'시간을 정하면 끝날 때 신나게 알려줄게!',smart:'집중 시간을 정해. 끝나면 알릴게.'}))};
 render();
+
+// ── 일정 짜기 창 (planner.js의 planVoice) ──
+const basePlanVoice=planVoice;
+planVoice=function(kind,d={}){
+  if(isCoach())return basePlanVoice(kind,d);
+  const T=esc(d.type||''),at=clock(d.due||0),X=dur(d.study||0),G=dur(d.goal||0),A=dur(d.achievable||0),short=d.achievable<d.goal;
+  const n=(d.blocks||[]).filter(b=>b.type==='공부'&&!b.fixed).length;
+  const L={
+    warm:{intro:'오늘 꼭 지켜야 할 일정이 있으면 먼저 알려줘. 그 사이에 무리 없는 공부 자리랑 쉴 틈을 같이 찾아볼게.',
+      empty:'자기 전까지 남은 자리가 없네. 오늘은 여기까지만 해도 충분히 잘했어.',
+      pending:'지금은 '+T+' 시간이야. 천천히 다녀와, '+at+'쯤 다시 만나자.',
+      morningTitle:'오늘 하루, 어떻게 보내고 싶어?',morningIntro:'무리하지 않게 짜자. 쉬는 시간도 꼭 남겨두고.',
+      planTitle:'오늘 우리 시간표',plan:'공부 '+X+' 자리를 찾았어. '+(short?'오늘은 '+A+'만 해도 정말 충분해. 남은 건 내일 하자.':'중간에 달라져도 괜찮아. 그때 같이 다시 짜면 돼.'),
+      replanTitle:'일이 생겼구나',replanResultTitle:'다녀와서 이렇게 해보자',replan:'다녀오느라 고생 많겠다. '+at+'쯤 돌아오면 공부 '+X+' 자리가 있어. 오늘 목표는 '+G+'으로 편하게 잡을까?',
+      conflictTitle:'시간표 같이 볼까?',conflict:'지금 일정이랑 잘 시간을 지키려면 이 활동을 넣을 자리가 빠듯해. 시간표를 고쳐도 되고, 그냥 시작해도 괜찮아.',
+      reduceTitle:'오늘은 가볍게 가자'},
+    kind:{intro:'오늘 꼭 지킬 일정을 알려줘! 공부할 자리랑 쉬는 시간을 예쁘게 찾아줄게!',
+      empty:'자기 전까지 남은 자리가 없어! 오늘 정말 수고했어!',
+      pending:'지금은 '+T+' 시간! '+at+'쯤 반갑게 다시 만나자!',
+      morningTitle:'오늘 하루 같이 짜볼까?',morningIntro:'목표 시간이랑 잘 시간만 알려주면 나머지는 내가 도와줄게!',
+      planTitle:'짜잔, 오늘 시간표!',plan:'공부 '+X+' 자리 찾았어! '+(short?'오늘은 '+A+' 목표로 가보자! 그것도 충분히 멋진 하루야!':'멋진 계획이야! 중간에 바뀌어도 같이 다시 짜자!'),
+      replanTitle:'일정이 바뀌었구나!',replanResultTitle:'다녀와서 이렇게 하자!',replan:at+'쯤 돌아오면 공부 '+X+' 할 수 있어! 오늘 목표는 '+G+'으로 할까?',
+      conflictTitle:'시간표 한번 볼까?',conflict:'지금 시간표에는 이 활동 넣을 자리가 부족해! 시간표를 고쳐볼까, 아니면 그냥 시작할까?',
+      reduceTitle:'오늘 목표 다시 정하자!'},
+    smart:{intro:'고정 일정부터 입력해. 남는 시간에 공부와 휴식을 배치할게.',
+      empty:'취침 전 배치 가능한 시간 없음. 오늘은 종료하고 수면 확보.',
+      pending:T+' 중. 복귀 예정 '+at+'.',
+      morningTitle:'오늘 계획',morningIntro:'목표·취침·휴식만 넣으면 공부 최대 50분, 휴식 10분 단위로 배치해.',
+      planTitle:'오늘 시간표',plan:'공부 '+X+' 배치'+(n?'('+n+'블록)':'')+'. '+(short?'목표 '+dur(d.goal||0)+' 중 오늘 가능한 건 '+A+'. 나머지는 내일로.':'목표 달성 가능. 변동 생기면 다시 계산해.'),
+      replanTitle:'일정 변경',replanResultTitle:'변경 후 시간표',replan:'복귀 '+at+' 기준, 공부 '+X+' 배치 가능. 목표를 '+G+'으로 조정할까?',
+      conflictTitle:'시간표 충돌',conflict:'고정 일정·취침 시간 기준으로 이 활동 넣을 자리 없음. 시간표를 수정하거나 그냥 시작해.',
+      reduceTitle:'목표 조정'}
+  }[P()];
+  return L?.[kind]??basePlanVoice(kind,d);
+};
