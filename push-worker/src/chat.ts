@@ -1,8 +1,9 @@
 // AI 대화: 모모 말투로 짧게 답한다. Cloudflare Workers AI 무료 한도(하루 1만 뉴런) 안에서만 쓰도록
-// 기기당 하루 60번, 전체 하루 500번으로 막는다. 대화 내용은 저장하지 않는다.
+// 기기당 하루 60번, 같은 IP 하루 90번, 전체 하루 500번으로 막는다(한국 자정 기준). 대화 내용은 저장하지 않는다.
 export const CHAT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 export const CHAT_PER_DEVICE = 60;
 export const CHAT_PER_DAY = 500;
+export const CHAT_PER_IP = 90; // 같은 인터넷 주소(집 와이파이 등) 하루 합계
 
 export interface ChatRecord {
   studied?: number; goal?: number; note?: string; mood?: string; exam?: string; wrongDue?: number; running?: string; name?: string; time?: string;

@@ -7,7 +7,7 @@ import { Vault, VAULT_MAX_CHARS } from './vault';
 export { Vault };
 import { CheerBox, CHEER_EMOJIS, boxOf } from './cheer';
 export { CheerBox };
-import { CHAT_MODEL, CHAT_PER_DAY, CHAT_PER_DEVICE, chatMessages, replyText, systemPrompt, type ChatRecord } from './chat';
+import { CHAT_MODEL, CHAT_PER_DAY, CHAT_PER_DEVICE, CHAT_PER_IP, chatMessages, replyText, systemPrompt, type ChatRecord } from './chat';
 import { sendPush, type PushSubscriptionJSON, type VapidKeys } from './webpush';
 import { localDate, nextDaily, nextWake, nextWeekly, validTime, type Daily, type Shot, type Vitamin, type Weekly } from './schedule';
 
@@ -78,9 +78,9 @@ export class Device extends DurableObject<Env> {
     return res.status;
   }
 
-  // AI 대화 횟수 세기(UTC 날짜별). 한도를 넘으면 false
+  // AI 대화 횟수 세기(한국 날짜별, 한국 자정에 새로 셈). 한도를 넘으면 false
   async bump(limit: number) {
-    const key = 'chat:' + new Date().toISOString().slice(0, 10);
+    const key = 'chat:' + new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
     const n = (await this.ctx.storage.get<number>(key)) ?? 0;
     if (n >= limit) return false;
     await this.ctx.storage.put(key, n + 1);
@@ -248,6 +248,12 @@ export default {
     if (url.pathname === '/chat') {
       const messages = chatMessages(data.messages);
       if (!messages) return bad('bad messages');
+      // 앱 주소에서 온 요청만 받는다(브라우저가 붙이는 Origin 확인)
+      if (!headers['Access-Control-Allow-Origin']) return Response.json({ error: 'origin' }, { status: 403, headers });
+      // 같은 인터넷 주소에서 기기 ID를 바꿔가며 전체 한도를 다 쓰지 못하게 IP별로도 센다(IP는 해시로만 쓴다)
+      const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
+      const ipHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('harujjak-chat-ip:' + ip)))].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+      if (!(await env.DEVICE.get(env.DEVICE.idFromName('__chat_ip__:' + ipHash)).bump(CHAT_PER_IP))) return Response.json({ error: 'ip-limit' }, { status: 429, headers });
       if (!(await stub.bump(CHAT_PER_DEVICE))) return Response.json({ error: 'device-limit' }, { status: 429, headers });
       if (!(await env.DEVICE.get(env.DEVICE.idFromName('__chat_total__')).bump(CHAT_PER_DAY))) return Response.json({ error: 'daily-limit' }, { status: 429, headers });
       try {
