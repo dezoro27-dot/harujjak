@@ -41,7 +41,7 @@ function subjectCard(){
   let line;
   if(!total)line=label+' 공부 기록이 생기면 과목별로 모아줄게.';
   else if(!named.length)line='과목을 고르고 공부하면 여기서 나눠 보여줄게. 타이머 아래 ‘📚 과목’을 눌러봐.';
-  else line=label+' '+named[0][0]+' 공부를 제일 많이 했어('+dur(named[0][1])+').'+(missing.length?' '+missing.slice(0,2).join('·')+(missing.length>2?' 등'+'은':eunNeun(missing.slice(0,2).at(-1)))+' '+label+' 기록이 없어. 다음에 한 문제만 볼까?':'');
+  else line=label+' '+esc(named[0][0])+' 공부를 제일 많이 했어('+dur(named[0][1])+').'+(missing.length?' '+missing.slice(0,2).map(esc).join('·')+(missing.length>2?' 등'+'은':eunNeun(missing.slice(0,2).at(-1)))+' '+label+' 기록이 없어. 다음에 한 문제만 볼까?':'');
   return '<section class="card subjCard"><div class="row"><h2>과목별 공부시간</h2><button class="text" onclick="pickSubject()">과목 관리</button></div>'+
     rows.map(([k,m])=>'<div class="row"><b>'+(k?esc(k):'<span class="muted">과목 안 고름</span>')+'</b><span>'+dur(m)+' · '+Math.round(m/total*100)+'%</span></div><div class="bar"><i style="width:'+(m/rows[0][1]*100)+'%"></i></div>').join('')+
     (missing.length&&total?'<small>'+label+' 기록 없음 · '+missing.map(esc).join(', ')+'</small>':'')+

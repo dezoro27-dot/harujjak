@@ -32,7 +32,7 @@ function focusDue(){const f=s.running?.type==='공부'&&s.running.focus;return f
 function focusDone(){
   const f=focusDue();if(!f||modal.open||document.hidden)return;
   f.done=true;save();chime();render();
-  const studied=Math.round((Date.now()-s.running.start)/MINUTE),sub=s.running.subject?s.running.subject+' ':'';
+  const studied=Math.round((Date.now()-s.running.start)/MINUTE),sub=s.running.subject?esc(s.running.subject)+' ':'';
   pop(f.len+'분 집중 끝!','<img class="welcome" src="rest.webp" alt="'+POSE_ALT.rest+'"><p class="bubble">'+sub+f.len+'분 잘 버텼어'+(f.round>1?', 벌써 '+f.round+'번째야':'')+'.'+(studied>=1?' 지금 공부 '+dur(studied)+'째.':'')+' 잠깐 일어나서 쉬자.</p><div class="buttons"><button class="primary" id="fRest">10분 쉬기</button><button id="fMore">한 판 더 ('+f.len+'분)</button><button id="fFree">시간 신경 안 쓰고 계속</button></div>');
   $('fRest').onclick=()=>{start('휴식');s.comeback={type:'휴식',due:Date.now()+10*MINUTE,asked:false,afterBreak:true};save();render()};
   $('fMore').onclick=()=>{attachFocus(f.len,f.round+1);save();modal.close();render()};

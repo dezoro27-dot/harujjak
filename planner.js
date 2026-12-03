@@ -3,6 +3,8 @@ const MINUTE = 60000;
 function bedtime(bed, anchor) {
   const end = new Date(day(new Date(anchor)) + 'T' + bed);
   if (end.getHours() < 6 && new Date(anchor).getHours() >= 12) end.setDate(end.getDate() + 1);
+  // 새벽(0~6시)인데 잘 시간이 저녁이면, 잘 시간은 어젯밤에 이미 지난 것으로 본다
+  else if (end.getHours() >= 12 && new Date(anchor).getHours() < 6) end.setDate(end.getDate() - 1);
   return +end;
 }
 function buildAgenda(from, end, target, rest, fixed, first) {

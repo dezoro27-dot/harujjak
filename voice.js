@@ -26,7 +26,7 @@ encouragement=function(){
       studied:'오늘 공부 '+dur(studied)+(left?', 목표까지 '+dur(left)+'.':'.'),note:'이어볼 곳: '+note+'. 거기서 바로 시작해.',due:'오늘 복습할 오답 '+due+'개. 능동 회상부터 하자.',
       start:['시작 전에 오늘 할 범위 하나만 정해.','첫 25분은 가장 쉬운 걸로. 시작 비용을 줄여.','오늘 목표 '+dur(c.goal)+'. 25분 단위로 나눠서 가자.','어제 이어볼 곳부터 확인하고 시작해.']}
   }[P()];
-  if(!s.running&&typeof nextExam==='function'){const e=nextExam(),nm=e?.name||'시험';
+  if(!s.running&&typeof nextExam==='function'){const e=nextExam(),nm=esc(e?.name||'시험');
     if(e&&e.left===0)return pickBy({warm:'오늘은 '+nm+' 날이야. 지금까지 정말 애썼어. 편안하게 다녀와.',kind:'오늘 '+nm+' 날! 넌 할 수 있어, 잘 다녀와!',smart:'오늘 '+nm+'. 컨디션 관리하고 아는 문제부터 풀어.'});
     if(e&&MILESTONES[e.left])return pickBy({warm:'시험까지 '+e.left+'일. 남은 날은 걱정 말고, 오늘 하루만 천천히 채우자.',kind:'시험까지 '+e.left+'일! 여기까지 온 너 정말 멋져. 오늘도 같이 힘내자!',smart:'시험까지 '+e.left+'일. 남은 범위를 일수로 나누면 오늘 분량이 나와.'})}
   if(type==='공부')return L.studying;
@@ -296,11 +296,11 @@ const baseSubjectCard=subjectCard;
 subjectCard=function(){
   const html=baseSubjectCard();if(isCoach())return html;
   const label=['오늘','최근 7일','최근 30일'][[1,7,30].indexOf(period)],rows=subjectMinutes(period),total=rows.reduce((n,x)=>n+x[1],0),named=rows.filter(x=>x[0]),missing=subjectList().filter(x=>!rows.some(r=>r[0]===x)),p=P();
-  const ms=missing.slice(0,2).join('·')+(missing.length>2?' 등':'');
+  const ms=missing.slice(0,2).map(esc).join('·')+(missing.length>2?' 등':'');
   let line;
   if(!total)line={warm:label+' 공부 기록이 생기면 과목별로 모아줄게. 천천히 해도 돼.',kind:label+' 기록이 생기면 과목별로 예쁘게 모아줄게!',smart:label+' 기록 없음. 과목을 고르고 공부하면 비중을 계산해줄게.'}[p];
   else if(!named.length)line={warm:'과목을 고르고 공부하면 나눠서 보여줄게. 타이머 아래 ‘📚 과목’을 눌러봐.',kind:'과목 고르고 공부하면 나눠서 보여줄게! 타이머 아래 ‘📚 과목’을 눌러봐!',smart:'과목 미지정. 타이머 아래 ‘📚 과목’에서 지정해.'}[p];
-  else{const [top,m]=named[0];line={warm:label+' '+top+' 공부를 제일 많이 했네('+dur(m)+'). 애썼어.'+(missing.length?' '+ms+(missing.length>2?'은':eunNeun(missing.slice(0,2).at(-1)))+' 쉬엄쉬엄 한 문제만 봐도 좋아.':''),kind:label+' '+top+' 공부를 제일 많이 했어('+dur(m)+')! 멋져!'+(missing.length?' '+ms+'도 한 문제만 같이 해볼까?':''),smart:label+' 최다 '+top+' '+dur(m)+' ('+Math.round(m/total*100)+'%).'+(missing.length?' 기록 없는 과목: '+ms+'. 우선 배정해.':'')}[p]}
+  else{const top=esc(named[0][0]),m=named[0][1];line={warm:label+' '+top+' 공부를 제일 많이 했네('+dur(m)+'). 애썼어.'+(missing.length?' '+ms+(missing.length>2?'은':eunNeun(missing.slice(0,2).at(-1)))+' 쉬엄쉬엄 한 문제만 봐도 좋아.':''),kind:label+' '+top+' 공부를 제일 많이 했어('+dur(m)+')! 멋져!'+(missing.length?' '+ms+'도 한 문제만 같이 해볼까?':''),smart:label+' 최다 '+top+' '+dur(m)+' ('+Math.round(m/total*100)+'%).'+(missing.length?' 기록 없는 과목: '+ms+'. 우선 배정해.':'')}[p]}
   return html.replace(/<p class="bubble">[\s\S]*?<\/p>(<\/section>)$/,'<p class="bubble">'+line+'</p>$1');
 };
 

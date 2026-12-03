@@ -43,7 +43,7 @@ function examSheet(){
 const MILESTONES={100:'시험까지 100일. 오늘 하루치만 같이 채우자.',50:'시험까지 50일이야. 남은 날보다 오늘 한 칸에 집중하자.',30:'시험까지 한 달. 지금처럼 하루씩이면 돼.',14:'시험까지 2주. 새 것보다 표시해둔 오답부터 다시 보자.',7:'시험까지 일주일. 잠이랑 밥 챙기는 것도 공부야.',3:'시험까지 3일. 아는 걸 다시 확인하는 날이야.',1:'내일이 시험이야. 오늘은 가볍게 보고 일찍 자자. 나도 옆에 있을게.'};
 const baseEncouragement=encouragement;
 encouragement=function(){
-  if(!s.running){const e=nextExam();if(e&&e.left===0)return '오늘이 '+(e.name||'시험')+' 날이야. 잘 다녀와! 끝나면 같이 쉬자.';if(e&&MILESTONES[e.left])return MILESTONES[e.left]}
+  if(!s.running){const e=nextExam();if(e&&e.left===0)return '오늘이 '+esc(e.name||'시험')+' 날이야. 잘 다녀와! 끝나면 같이 쉬자.';if(e&&MILESTONES[e.left])return MILESTONES[e.left]}
   return baseEncouragement();
 };
 const baseRender4=render;

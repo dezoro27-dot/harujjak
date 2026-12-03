@@ -139,6 +139,12 @@ snackShop=function(message=''){
 const baseConfirmBackupCookie=confirmBackup;
 confirmBackup=function(...args){
   const r=baseConfirmBackupCookie(...args),btn=$('doImport');
-  if(btn&&btn.onclick){const orig=btn.onclick;btn.onclick=function(e){delete ui.cookieSeen;saveUi();return orig.call(this,e)}}
+  if(btn&&btn.onclick){const orig=btn.onclick;btn.onclick=async function(e){delete ui.cookieSeen;saveUi();await orig.call(this,e);afterRestore()}}
   return r;
 };
+
+// 기록을 되살린 뒤: 모모 꾸미기·배경을 바로 적용하고, 되살린 기록에 없는 오답 사진은 이 기기에서 지운다
+async function afterRestore(){
+  try{if(typeof applyBg==='function')applyBg();if(typeof prepareDress==='function'&&s.dress?.head){await prepareDress(s.dress.head);render()}}catch{}
+  try{if(typeof photoReq==='function'){const keep=new Set(allPhotoIds()),keys=await photoReq('readonly',st=>st.getAllKeys());for(const k of keys)if(!keep.has(k))await photoDel(k)}}catch{}
+}
