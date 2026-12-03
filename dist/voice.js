@@ -331,8 +331,8 @@ pickFocus=function(){basePickFocus();if(isCoach())return;setBubble(pickBy({warm:
 render();
 
 // ── 일정 짜기 창 (planner.js의 planVoice) ──
-const basePlanVoice=planVoice;
-planVoice=function(kind,d={}){
+const basePlanVoice=typeof planVoice==='function'?planVoice:null;
+if(basePlanVoice)planVoice=function(kind,d={}){
   if(isCoach())return basePlanVoice(kind,d);
   const T=esc(d.type||''),at=clock(d.due||0),X=dur(d.study||0),G=dur(d.goal||0),A=dur(d.achievable||0),short=d.achievable<d.goal;
   const n=(d.blocks||[]).filter(b=>b.type==='공부'&&!b.fixed).length;
@@ -363,4 +363,34 @@ planVoice=function(kind,d={}){
       reduceTitle:'목표 조정'}
   }[P()];
   return L?.[kind]??basePlanVoice(kind,d);
+};
+
+// ── 시간 분석 '예시로 둘러보기' (demo.js의 demoVoice). 예시 숫자는 정해진 가짜 기록 그대로 ──
+const baseDemoVoice=typeof demoVoice==='function'?demoVoice:null;
+if(baseDemoVoice)demoVoice=function(k){
+  if(isCoach())return baseDemoVoice(k);
+  const L={
+    warm:{today:'병원 다녀오느라 많이 지쳤을 텐데, 그래도 조정 목표의 96%나 했어. 정말 애썼다. 줄이고 싶다고 한 건 식사 뒤 영상 45분 하나뿐이야. 이번 주는 어땠는지 같이 볼까?',
+      week:'월·수·금 모두 식사 뒤에 영상을 보다가 평균 40분 뒤에 돌아왔네. 그럴 수 있어. 그때 마음이 어땠어?',
+      reason0:'시작이 무겁게 느껴졌구나. 그 마음 충분히 알아. 밥 먹으러 가기 전에 오답 하나만 골라두면, 돌아와서 덜 부담될 거야.',
+      reason1:'쉬고 싶었던 거구나. 그 마음도 소중해. 쉬는 건 그대로 두고, 돌아와서 펼 문제만 하나 골라두자.',
+      reason2:'모를 수도 있지, 괜찮아. 천천히 써보면서 같이 알아가자. 오답 하나만 미리 골라둬 볼까?',
+      result:'식사 뒤 돌아오기까지 평균 40분에서 20분으로 줄었어. 작은 습관 하나가 이렇게 도와줬네. 한 주 더 해볼까?',
+      again:'좋아, 한 주 더 천천히 해보자. 예시라서 실제로 저장되지는 않아. 내 기록에서는 ‘내가 바꿔본 습관’에서 시작할 수 있어.'},
+    kind:{today:'병원 다녀온 날인데도 조정 목표의 96% 달성! 정말 대단해! 줄이고 싶다고 고른 건 식사 뒤 영상 45분 하나야. 이번 주도 같이 볼까?',
+      week:'월·수·금 모두 식사 뒤에 영상을 보다가 평균 40분 뒤에 돌아왔어! 그때 어떤 마음이었는지 알려줄래?',
+      reason0:'시작이 부담됐구나! 그럼 시작을 아주 작게 만들어보자! 밥 먹기 전에 오답 하나만 골라두면 돌아와서 바로 펼 수 있어!',
+      reason1:'쉬고 싶은 마음도 당연해! 돌아와서 펼 문제만 하나 골라두면 훨씬 수월할 거야!',
+      reason2:'괜찮아! 써보면서 같이 알아가면 돼! 오답 하나만 미리 골라둬 볼까?',
+      result:'우와, 식사 뒤 돌아오기까지 평균 40분에서 20분으로 줄었어! 정말 잘했어! 한 주 더 해볼까?',
+      again:'좋아, 한 주 더 해보자! 예시라서 실제로 저장되지는 않아. 내 기록에서는 ‘내가 바꿔본 습관’에서 시작할 수 있어!'},
+    smart:{today:'조정 목표 4시간 30분 중 96% 달성. 줄이고 싶은 시간은 식사 뒤 영상 45분 1건. 이번 주에도 반복되는지 확인하자.',
+      week:'월·수·금 3회, 식사 뒤 복귀까지 평균 40분. 모두 영상 시청이 끼어 있었어. 원인부터 골라.',
+      reason0:'시작 비용 문제야. 식사 전에 돌아와서 풀 오답 하나를 정해두면 복귀 직후 결정할 게 없어져.',
+      reason1:'휴식 욕구 문제야. 휴식은 유지하되, 복귀 후 첫 문제를 미리 정해서 망설이는 시간을 줄여.',
+      reason2:'원인 불명이면 일단 한 가지 방법을 1주 적용하고 수치로 확인하자. 오답 하나 미리 골라두기부터.',
+      result:'식사 뒤 복귀 평균 40분 → 20분, 20분 단축. 효과 확인됨. 1주 더 적용해서 유지되는지 보자.',
+      again:'1주 연장. 예시라 저장은 안 돼. 실제 적용은 ‘내가 바꿔본 습관’에서 시작해.'}
+  }[P()];
+  return L?.[k]??baseDemoVoice(k);
 };
