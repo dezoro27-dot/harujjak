@@ -111,9 +111,10 @@ confirmBackup=function(parsed,afterApply,verb){
   if(!photos.length)return;
   const go=b.onclick;
   b.onclick=async()=>{b.disabled=true;b.textContent='사진 옮기는 중…';
-    for(const [id,url] of photos){try{await photoPut(id,await (await fetch(url)).blob())}catch{}}
+    let fail=0;for(const [id,url] of photos){try{await photoPut(id,await (await fetch(url)).blob())}catch{fail++}}
     try{navigator.storage?.persist?.()}catch{}
-    go()};
+    go();
+    if(fail)$('sheet')?.querySelector('.bubble')?.insertAdjacentHTML('beforeend',' 다만 오답 사진 '+fail+'장은 옮기지 못했어. 휴대폰 저장공간을 확인하고 다시 불러와줘.')};
 };
 // 자동 보관 칸에 사진은 안 들어간다고 알려주기
 const baseSettings5=settings;

@@ -116,15 +116,21 @@ export class Device extends DurableObject<Env> {
       if (date !== d.skipDate) due.push({ at: now, title: VITAMIN_TITLE, body: date === d.bodyDate && d.body ? d.body : d.fallback, tag: d.tag });
       return { ...d, next: nextDaily(d.time, d.offset, now + 60_000) };
     });
-    for (const d of due) {
-      const res = await sendPush(st.sub, { title: d.title, body: d.body, tag: 'harujjak-' + d.tag, url: d.url }, vapidFrom(this.env));
-      if (res.status === 404 || res.status === 410) {
-        await this.off(); // 구독이 끝남(앱 삭제·알림 끔)
-        return;
-      }
-      if (!res.ok) console.log('push failed', res.status, await res.text().catch(() => ''));
-    }
+    // 보내기 전에 다음 일정부터 저장한다. 보내는 동안 앱이 새 일정을 보내면 그게 그대로 남고,
+    // 보내다 오류가 나도 다음 알림 예약이 끊기지 않으며, 다시 시도해도 같은 알림이 두 번 가지 않는다.
     await this.save(shots, vitamin, weekly, dailies);
+    for (const d of due) {
+      try {
+        const res = await sendPush(st.sub, { title: d.title, body: d.body, tag: 'harujjak-' + d.tag, url: d.url }, vapidFrom(this.env));
+        if (res.status === 404 || res.status === 410) {
+          await this.off(); // 구독이 끝남(앱 삭제·알림 끔)
+          return;
+        }
+        if (!res.ok) console.log('push failed', res.status, await res.text().catch(() => ''));
+      } catch (e) {
+        console.log('push error', String(e));
+      }
+    }
   }
 }
 
@@ -167,6 +173,7 @@ export default {
     } catch {
       return new Response('bad json', { status: 400, headers });
     }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return new Response('bad json', { status: 400, headers });
     const bad = (m: string) => new Response(m, { status: 400, headers });
 
     // ── 기록 자동 보관함 ──

@@ -47,6 +47,7 @@ export class CheerBox extends DurableObject {
   }
 
   async remove(id: string) {
+    if (!(await this.ctx.storage.get('opened'))) return; // 닫힌 응원함에 빈 데이터를 새로 만들지 않는다
     const msgs = (await this.ctx.storage.get<CheerMsg[]>('msgs')) ?? [];
     await this.ctx.storage.put('msgs', msgs.filter((m) => m.id !== id));
   }

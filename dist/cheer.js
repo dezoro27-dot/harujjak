@@ -47,7 +47,7 @@ function cheerOff(){
 function deleteCheer(id){
   const m=cheerMsgs().find(x=>x.id===id);if(!m)return;
   pop('이 응원을 지울까?','<p class="bubble">'+esc(m.from)+'의 응원 “'+esc(m.text.slice(0,40))+'”을 지울게. 지우면 되돌릴 수 없어.</p><div class="buttons"><button class="primary" id="doDelCheer">지우기</button><button onclick="modal.close()">그만두기</button></div>');
-  $('doDelCheer').onclick=()=>{s.cheerMsgs=cheerMsgs().filter(x=>x.id!==id);save();if(cheerOn())cheerPost('/cheer/delete',{secret:s.cheer.secret,id}).catch(()=>{});modal.close();render()};
+  $('doDelCheer').onclick=()=>{s.cheerMsgs=cheerMsgs().filter(x=>x.id!==id);if(cheerOn()){s.cheerGone=[...new Set([...(s.cheerGone||[]),id])].slice(-200);cheerPost('/cheer/delete',{secret:s.cheer.secret,id}).then(()=>{s.cheerGone=(s.cheerGone||[]).filter(x=>x!==id);save()}).catch(()=>{})}save();modal.close();render()};
 }
 // 새 응원 가져오기(서버 목록을 이 기기 목록에 더한다. 지운 건 서버에서도 지웠으니 다시 안 온다)
 let cheerBusy=false,cheerPending=[];
@@ -56,7 +56,10 @@ async function cheerFetch(quiet){
   cheerBusy=true;
   try{
     const r=await cheerPost('/cheer/list',{secret:s.cheer.secret,deviceId:deviceId()});
-    const have=new Set(cheerMsgs().map(m=>m.id)),add=(r.msgs||[]).filter(m=>!have.has(m.id));
+    // 지웠는데 서버에서 아직 못 지운 응원은 다시 넣지 않고, 서버 지우기를 다시 시도한다
+    const gone=new Set(s.cheerGone||[]);
+    for(const id of gone){if((r.msgs||[]).some(m=>m.id===id))cheerPost('/cheer/delete',{secret:s.cheer.secret,id}).then(()=>{s.cheerGone=(s.cheerGone||[]).filter(x=>x!==id);save()}).catch(()=>{});else s.cheerGone=s.cheerGone.filter(x=>x!==id)}
+    const have=new Set(cheerMsgs().map(m=>m.id)),add=(r.msgs||[]).filter(m=>!have.has(m.id)&&!gone.has(m.id));
     if(s.cheer.gone){delete s.cheer.gone;save()}
     if(add.length){cheerMsgs().push(...add);cheerMsgs().sort((a,b)=>a.at-b.at);save();if(tab==='home'||tab==='cheer')render()}
     const fresh=cheerMsgs().filter(m=>m.at>(s.cheer.seenAt||0));

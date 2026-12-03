@@ -49,6 +49,11 @@ stop=function(){
   if(longStudy())return askLongStudy(()=>stop());
   baseStopG();
 };
+const baseChooseSubjectG=chooseSubject;
+chooseSubject=function(i){
+  if(longStudy())return askLongStudy(()=>chooseSubject(i));
+  baseChooseSubjectG(i);
+};
 // 앱을 다시 열었을 때도 먼저 물어본다(다른 창이 열려 있으면 닫힌 뒤에)
 function checkLongStudy(){if(longStudy()&&!modal.open&&!document.hidden&&!s.running.longAsked){s.running.longAsked=true;save();askLongStudy(null)}}
 setInterval(checkLongStudy,5000);
