@@ -23,7 +23,7 @@ export interface Env {
   ALLOW_ANY_ENDPOINT?: string; // 로컬 시험용
 }
 
-const MAX_AHEAD_MS = 36 * 3600_000;
+const MAX_AHEAD_MS = 61 * 86_400_000; // 미리 잡은 일정 알림(앱은 60일 앞까지 보낸다)
 const MAX_SHOTS = 30;
 const PUSH_HOSTS = ['web.push.apple.com', 'fcm.googleapis.com', 'updates.push.services.mozilla.com', 'notify.windows.com'];
 const VITAMIN_TITLE = '하루짝 · 모모';

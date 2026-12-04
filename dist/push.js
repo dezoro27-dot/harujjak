@@ -23,9 +23,10 @@ function pushShots(){
   if(c&&!c.asked&&c.due>now)shots.push({at:c.due,title:T,tag:'comeback',body:c.afterBreak?'10분 쉬었어. 이제 한 문제만 같이 볼까?'+(s.note?' “'+s.note.slice(0,40)+'”부터!':''):'왔어? 옆자리 그대로 뒀어. 천천히 들어와서 같이 이어 하자.'});
   const h=s.health||{};
   if(h.vitamin&&h.vitaminDay===day()&&h.vitaminState==='later'&&h.snooze>now)shots.push({at:h.snooze,title:T,tag:'vitamin-later',body:'아까 미뤄둔 비타민, 지금 챙겨볼까?'});
-  for(const p of s.plan||[]){
+  // 미리 잡은 일정도 알림이 가도록 60일 앞까지(가까운 것부터 최대 28개)
+  for(const p of [...(s.plan||[])].sort((x,y)=>x.start-y.start)){
     const at=p.start-5*MINUTE;
-    if(at>now&&at<now+36*3600000&&shots.length<28)shots.push({at,title:T,tag:'plan',body:clock(p.start)+' '+p.type+' 일정 5분 전이야. '+(p.type==='식사'?'맛있게 먹고 와!':'잘 다녀와, 네 자리 맡아둘게.')});
+    if(at>now&&at<now+60*86400000&&shots.length<28)shots.push({at,title:T,tag:'plan',body:clock(p.start)+' '+(p.type==='기타'&&p.label?p.label:p.type)+' 일정 5분 전이야. '+(p.type==='식사'?'맛있게 먹고 와!':'잘 다녀와, 네 자리 맡아둘게.')});
   }
   return shots.sort((a,b)=>a.at-b.at);
 }
