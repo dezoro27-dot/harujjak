@@ -54,10 +54,10 @@ function editEntry(kind,i){
       if(rep&&!scope){$('eScope').style.display='';$('eSave').style.display='none';err.textContent='';return}
       if(label)etcRemember(label);
       const rule={type,label,time:$('eWhen').value,len:n,days:rv.days,until:rv.until};
-      if(rep&&scope==='all'){repeatChangeFrom(rep,day(new Date(x.start)),rv.days?rule:null,{type,label,start,len:n});save();modal.close();render();return}
+      if(rep&&scope==='all'){const nr=repeatChangeFrom(rep,day(new Date(x.start)),rv.days?rule:null,{type,label,start,len:n});save();render();if(nr)repeatSaid('changed',nr);else modal.close();return}
       if(rv.days&&!rep){ // 새 반복 일정 만들기(일반 일정을 반복으로 바꾸는 경우 포함)
         if(!adding)s.plan.splice(i,1);
-        repeatCreate({...rule,from:day(new Date(start))});save();modal.close();render();return}
+        const nr=repeatCreate({...rule,from:day(new Date(start))});save();render();repeatSaid('made',nr);return}
     }
     const next={...x,type,start};
     if(kind==='plan'){next.len=n;delete next.end;if(rep)next.edited=true}else{next.end=end;next.regret=!!$('eRegret')?.checked}
