@@ -45,7 +45,7 @@ logForm=function(planned=false){
   baseLogFormEtc(planned);
   const kind=$('kind');if(!kind)return;
   kind.closest('label').insertAdjacentHTML('afterend','<label id="etcWrap" hidden>하는 일<input id="etcLogLabel" maxlength="20" placeholder="예: 샤워, 요리" autocomplete="off"></label>');
-  const sync=()=>{$('etcWrap').hidden=kind.value!=='기타'};kind.addEventListener('change',sync);sync();
+  const sync=()=>{$('etcWrap').style.display=kind.value==='기타'?'':'none'};kind.addEventListener('change',sync);sync();
   const form=$('log'),orig=form.onsubmit;
   form.onsubmit=e=>{
     const list=planned?s.plan:s.logs,n=list.length,label=etcCleanLabel($('etcLogLabel').value);
