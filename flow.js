@@ -1,25 +1,32 @@
 // '오늘의 흐름'의 지난 기록과 예정 일정을 고치거나 지운다(예: 오후 3시 일정을 새벽 3시로 잘못 넣었을 때).
 // 지금 하는 중인 활동은 고치지 않는다(멈춘 뒤 고칠 수 있다). 날짜는 원래 날짜 그대로 두고 시각·길이만 바꾼다.
+// ‹ › 로 지난 날(최대 60일 전)로 넘겨서 그날 기록도 보고, 고치고, 빠진 기록을 더할 수 있다(flowDay: 0=오늘, 1=어제…).
+let flowDay=0;const FLOW_MAX=60;
+function flowBounds(){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-flowDay);const b=new Date(a);b.setDate(b.getDate()+1);return [+a,+b]}
+function flowGo(step){flowDay=Math.min(FLOW_MAX,Math.max(0,flowDay+step));render();document.getElementById('flowCard')?.scrollIntoView({block:'nearest'})}
 timeline=function(){
-  const [a,b]=bounds(1),rows=[];
+  const [a,b]=flowBounds(),rows=[];
   const name=x=>x.type+(x.subject?' · '+x.subject:'')+(x.label?' · '+x.label:'');
   s.logs.forEach((x,i)=>{if(x.end>a&&x.start<b)rows.push({t:Math.max(a,x.start),label:name(x),sub:dur(Math.round((Math.min(b,x.end)-Math.max(a,x.start))/60000))+(x.regret?' · 아쉬움':''),edit:'log',i})});
   if(s.running&&s.running.start<b)rows.push({t:Math.max(a,s.running.start),label:name(s.running),sub:dur(Math.round((Date.now()-Math.max(a,s.running.start))/60000))+' · 지금 하는 중'});
-  s.plan.forEach((x,i)=>{if(x.start>=a&&x.start<b)rows.push({t:x.start,label:x.type+(x.label?' · '+x.label:''),sub:'예정 · '+dur(x.len),edit:'plan',i})});
-  if(!rows.length)return '<p class="empty">첫 공부나 휴식을 시작하면 여기에 기록돼.</p>';
+  s.plan.forEach((x,i)=>{if(x.start>=a&&x.start<b)rows.push({t:x.start,label:x.type+(x.label?' · '+x.label:''),sub:(x.start+x.len*60000<Date.now()?'일정 · ':'예정 · ')+dur(x.len),edit:'plan',i})});
+  if(!rows.length)return '<p class="empty">'+(flowDay?'이 날은 기록이 없어. 빠진 기록이 있으면 더할 수 있어.':'첫 공부나 휴식을 시작하면 여기에 기록돼.')+'</p>';
   return rows.sort((p,q)=>p.t-q.t).map(x=>'<div class="entry"><small>'+clock(x.t)+'</small><b>'+esc(x.label)+'</b><small>'+x.sub+'</small>'+
     (x.edit?'<button class="text entryEdit" onclick="editEntry(\''+x.edit+'\','+x.i+')" aria-label="'+esc(x.label)+' 고치기">고치기</button>':'')+'</div>').join('');
 };
 function editEntry(kind,i){
-  const list=kind==='plan'?s.plan:s.logs,x=list[i];if(!x)return;
+  const list=kind==='plan'?s.plan:s.logs,adding=i<0;
+  // 새로 더할 때: 보고 있는 날 낮 12시(오늘이면 30분 전) 30분짜리로 시작
+  const base=flowBounds()[0],st=flowDay?base+12*3600000:Math.max(base,Date.now()-1800000);
+  const x=adding?{type:'공부',start:st,end:st+1800000}:list[i];if(!x)return;
   const len=kind==='plan'?x.len:Math.max(1,Math.round((x.end-x.start)/60000));
-  pop(kind==='plan'?'일정 고치기':'기록 고치기','<form id="editEntry"><label>활동<select id="eKind">'+options()+'</select></label>'+
+  pop(adding?'이 날 기록 더하기':kind==='plan'?'일정 고치기':'기록 고치기','<form id="editEntry"><label>활동<select id="eKind">'+options()+'</select></label>'+
     '<label id="eEtcWrap">하는 일<input id="eEtc" maxlength="20" placeholder="예: 샤워, 요리" autocomplete="off"></label>'+
     '<label>시작 시각<input type="time" id="eWhen" required></label><label>소요 시간 (분)<input type="number" id="eLen" min="1" max="1440" required></label>'+
     (kind==='log'?'<label><input type="checkbox" id="eRegret" style="display:inline;width:auto"> 다음에 줄이고 싶은 시간이야</label>':'')+
-    '<small>'+new Date(x.start).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+' 기록이야. 시각과 길이만 바꿀 수 있어.</small>'+
+    '<small>'+new Date(x.start).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+(adding?' 기록으로 더해.':' 기록이야. 시각과 길이만 바꿀 수 있어.')+'</small>'+
     '<p id="eErr" class="err"></p><button class="primary">저장하기</button></form>'+
-    '<div class="buttons"><button id="eDel">'+(kind==='plan'?'일정 지우기':'기록 지우기')+'</button><button onclick="modal.close()">그만두기</button></div>');
+    '<div class="buttons">'+(adding?'':'<button id="eDel">'+(kind==='plan'?'일정 지우기':'기록 지우기')+'</button>')+'<button onclick="modal.close()">그만두기</button></div>');
   const k=$('eKind');k.value=x.type;$('eWhen').value=clock(x.start);$('eLen').value=len;$('eEtc').value=x.type==='기타'?x.label||'':'';
   if($('eRegret'))$('eRegret').checked=!!x.regret;
   const sync=()=>{$('eEtcWrap').style.display=k.value==='기타'?'':'none'};k.onchange=sync;sync();
@@ -37,14 +44,26 @@ function editEntry(kind,i){
     if(kind==='plan')next.len=n;else{next.end=end;next.regret=!!$('eRegret')?.checked}
     if(type!==x.type){delete next.subject;delete next.label;delete next.focus}
     if(type==='기타'){const l=etcCleanLabel($('eEtc').value);if(l){next.label=l;etcRemember(l)}else delete next.label}
-    list[i]=next;
+    if(adding){list.push(next);list.sort((p,q)=>p.start-q.start)}else list[i]=next;
     if(kind==='plan'){list.sort((p,q)=>p.start-q.start);if(config().agenda)refreshAgenda()}
     save();modal.close();render();
   };
   let sure=false;
-  $('eDel').onclick=()=>{
+  if($('eDel'))$('eDel').onclick=()=>{
     if(!sure){sure=true;$('eDel').textContent='정말 지울까? 한 번 더 눌러줘';$('eDel').classList.add('primary');return}
     list.splice(i,1);if(kind==='plan'&&config().agenda)refreshAgenda();save();modal.close();render();
   };
 }
 document.head.insertAdjacentHTML('beforeend','<style>.entryEdit{padding:2px 6px;font-size:13px;white-space:nowrap}.entry small:nth-of-type(2){min-width:0}</style>');
+// 카드 머리: ‹ 날짜 › 넘기기, 지난 날에는 '이 날 기록 더하기'
+const baseHomeFlow=home;
+home=function(){
+  const html=baseHomeFlow();
+  const [a]=flowBounds(),label=flowDay===0?'오늘의 흐름':flowDay===1?'어제의 흐름':new Date(a).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'});
+  const nav='<div class="flowNav"><button class="text" onclick="flowGo(1)" aria-label="하루 전"'+(flowDay>=FLOW_MAX?' disabled':'')+'>‹</button><h2>'+label+'</h2><button class="text" onclick="flowGo(-1)" aria-label="하루 뒤"'+(flowDay?'':' disabled')+'>›</button></div>';
+  const add=flowDay?'<button class="text" onclick="editEntry(\'log\',-1)">＋ 이 날 기록 더하기</button>':'<button class="text" onclick="logForm()">＋ 지난 활동 기록</button>';
+  let out=html.replace('<section class="card"><div class="row"><h2>오늘의 흐름</h2><button class="text" onclick="logForm()">＋ 지난 활동 기록</button></div>','<section class="card" id="flowCard"><div class="row">'+nav+add+'</div>');
+  if(flowDay)out=out.replace('<div class="buttons"><button onclick="replan()">계획이 바뀌었어</button><button onclick="schedule()">＋ 일정 잡기</button></div>','<div class="buttons"><button onclick="flowDay=0;render()">오늘로 돌아가기</button></div>');
+  return out;
+};
+document.head.insertAdjacentHTML('beforeend','<style>.flowNav{display:flex;align-items:center;gap:4px}.flowNav h2{margin:0}.flowNav button{font-size:20px;padding:0 8px;line-height:1.2}.flowNav button:disabled{opacity:.3}</style>');
