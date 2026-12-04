@@ -53,3 +53,18 @@ logForm=function(planned=false){
     if(kind.value==='기타'&&label&&list.length>n){list[list.length-1].label=label;etcRemember(label);save();render()}
   };
 };
+// 시간 분석 '어디에 시간을 썼을까?'에서 기타를 적은 이름별로 나눠 보여준다(이름 없이 기록한 건 '이름 없음')
+function etcBreakdown(n){
+  const [a,b]=bounds(n),m=new Map();
+  for(const x of items()){if(x.type!=='기타')continue;const v=Math.max(0,Math.min(x.end,b)-Math.max(x.start,a));if(!v)continue;const k=x.label||'';m.set(k,(m.get(k)||0)+v)}
+  return [...m].map(([k,v])=>[k,Math.round(v/60000)]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+}
+const baseReportEtc=report;
+report=function(){
+  const html=baseReportEtc();if(demo)return html;
+  const rows=etcBreakdown(period);if(!rows.some(([k])=>k))return html;
+  const top=rows[0][1];
+  const sub='<div class="etcSplit">'+rows.map(([k,v])=>'<div class="row"><span>'+(k?esc(k):'<span class="muted">이름 없음</span>')+'</span><small>'+dur(v)+'</small></div><div class="bar thin"><i style="width:'+(v/top*100)+'%"></i></div>').join('')+'</div>';
+  return html.replace(/(<div class="row"><b>기타<\/b>[^<]*<\/div><div class="bar"><i style="width:[^"]*"><\/i><\/div>)/,'$1'+sub);
+};
+document.head.insertAdjacentHTML('beforeend','<style>.etcSplit{margin:-6px 0 12px 14px;padding-left:10px;border-left:2px solid #e2e4d6}.etcSplit .row{font-size:14px}.etcSplit .bar.thin i{background:#b8c4a8}.etcSplit .muted{color:#8a9283}</style>');
