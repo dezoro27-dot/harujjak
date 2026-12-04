@@ -292,7 +292,8 @@ export default {
       const shots: Shot[] = [];
       for (const s of raw as Record<string, unknown>[]) {
         const at = Number(s?.at);
-        if (!Number.isFinite(at) || at < now - 60_000 || at > now + MAX_AHEAD_MS) return bad('bad time');
+        if (!Number.isFinite(at) || at > now + MAX_AHEAD_MS) return bad('bad time');
+        if (at < now - 60_000) continue; // 기기 시계가 늦어 이미 지난 알림 하나는 빼고 나머지는 받는다
         shots.push({ at: Math.max(at, now + 1000), title: clip(s.title, 60) || '하루짝 · 모모', body: clip(s.body, 160), tag: clip(s.tag, 24).replace(/[^a-z0-9-]/gi, '') || 'note' });
       }
       let vitamin: VitaminIn | null = null;

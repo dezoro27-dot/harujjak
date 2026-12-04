@@ -41,7 +41,11 @@ function askLongStudy(then){
 }
 const baseStartG=start;
 start=function(type,label){
-  if(longStudy()){const go=()=>start(type,label);go.next=go;return askLongStudy(go)}
+  if(longStudy()){
+    // replan()·resumeWith()는 start 뒤에 돌아올 시각(s.comeback)을 넣는다. 확인이 끝나 실제로 시작할 때 그 값을 다시 넣어준다.
+    const cb0=s.comeback,go=()=>{start(type,label);if(go.cb){s.comeback=go.cb;save();render()}};go.next=go;
+    setTimeout(()=>{if(s.comeback!==cb0){go.cb=s.comeback;s.comeback=cb0;save()}},0);
+    return askLongStudy(go)}
   baseStartG(type,label);
 };
 const baseStopG=stop;

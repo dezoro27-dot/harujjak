@@ -69,18 +69,32 @@ function repeatTopUp(){
   s.repeatDay=today;save();
 }
 function repeatCreate(rule){
-  const r={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type:rule.type,time:rule.time,len:rule.len,days:rule.days,from:rule.from,until:rule.until||'',made:[]};
+  const r={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type:rule.type,time:rule.time,len:rule.len,days:rule.days,from:rule.from,until:rule.until||'',made:[...(rule.made||[])]};
   if(rule.label)r.label=rule.label;
   repeatList_().push(r);repeatTopUp();return r;
 }
 // ds(그날)부터 반복을 바꾸거나 그만한다. 그 전 날짜의 일정은 그대로 둔다.
 // newRule: 새 규칙(없으면 그만), single: 반복은 그만하고 그날 하나만 남길 일정
+// 이미 지난 일정(시작 시각이 지금보다 앞)은 그대로 두고, 앞으로 올 것만 지우고 다시 만든다.
+// '이 날만 지우기'로 지운 날은 새 규칙에서도 다시 만들지 않는다.
 function repeatChangeFrom(rep,ds,newRule,single){
-  s.plan=s.plan.filter(o=>!(o.rid===rep.id&&day(new Date(o.start))>=ds));
+  const now=Date.now(),onDay=o=>o.rid===rep.id&&day(new Date(o.start))>=ds;
+  const deleted=(rep.made||[]).filter(d=>d>=ds&&!s.plan.some(o=>o.rid===rep.id&&day(new Date(o.start))===d));
+  s.plan=s.plan.filter(o=>!(onDay(o)&&o.start>=now));
   rep.made=(rep.made||[]).filter(d=>d<ds);
   if(rep.from<ds)rep.until=dayShift(ds,-1);else s.repeats=repeatList_().filter(r=>r!==rep);
-  if(newRule)return repeatCreate({...newRule,from:ds});
+  let nr=null;
+  if(newRule)nr=repeatCreate({...newRule,from:ds,made:deleted});
   else{if(single){const o={type:single.type,start:single.start,len:single.len};if(single.label)o.label=single.label;s.plan.push(o)}repeatTopUp()}
+  s.plan.sort((a,b)=>a.start-b.start);if(config().agenda)refreshAgenda();
+  return nr;
+}
+// 반복의 그날 일정이 없으면(이미 지난 시각이라 안 만들어진 경우 등) 그날 것을 하나 넣는다
+function repeatEnsureDay(rep,item){
+  const ds=day(new Date(item.start));
+  if(s.plan.some(o=>o.rid===rep.id&&day(new Date(o.start))===ds))return;
+  const o={type:item.type,start:item.start,len:item.len,rid:rep.id};if(item.label)o.label=item.label;
+  s.plan.push(o);s.plan.sort((a,b)=>a.start-b.start);if(!rep.made.includes(ds)&&ds>=day())rep.made.push(ds);
 }
 function repeatList(){
   const list=repeatList_();

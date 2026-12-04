@@ -9,7 +9,7 @@ timeline=function(){
   const [a,b]=flowBounds(),rows=[];
   const name=x=>x.type+(x.subject?' · '+x.subject:'')+(x.label?' · '+x.label:'');
   s.logs.forEach((x,i)=>{if(x.end>a&&x.start<b)rows.push({t:Math.max(a,x.start),label:name(x),sub:dur(Math.round((Math.min(b,x.end)-Math.max(a,x.start))/60000))+(x.regret?' · 아쉬움':''),edit:'log',i})});
-  if(s.running&&s.running.start<b)rows.push({t:Math.max(a,s.running.start),label:name(s.running),sub:dur(Math.round((Date.now()-Math.max(a,s.running.start))/60000))+' · 지금 하는 중'});
+  if(s.running&&s.running.start<b&&Date.now()>a)rows.push({t:Math.max(a,s.running.start),label:name(s.running),sub:dur(Math.round((Math.min(b,Date.now())-Math.max(a,s.running.start))/60000))+' · 지금 하는 중'});
   s.plan.forEach((x,i)=>{if(x.start>=a&&x.start<b)rows.push({t:x.start,label:x.type+(x.label?' · '+x.label:''),sub:(x.rid?'🔁 ':'')+(x.start+x.len*60000<Date.now()?'일정 · ':'예정 · ')+dur(x.len),edit:'plan',i})});
   if(!rows.length)return '<p class="empty">'+(flowDay<0?'아직 잡은 일정이 없어. 미리 정해두면 그날 5분 전에 알려줄게.':flowDay?'이 날은 기록이 없어. 빠진 기록이 있으면 더할 수 있어.':'첫 공부나 휴식을 시작하면 여기에 기록돼.')+'</p>';
   return rows.sort((p,q)=>p.t-q.t).map(x=>'<div class="entry"><small>'+clock(x.t)+'</small><b>'+esc(x.label)+'</b><small>'+x.sub+'</small>'+
@@ -25,7 +25,7 @@ function editEntry(kind,i){
   const rep=kind==='plan'&&x.rid?repeatOf(x.rid):null;
   pop(adding?(kind==='plan'?(flowDay===0?'일정 잡기':flowDay<0?'이 날 일정 잡기':'이 날 일정 더하기'):'이 날 기록 더하기'):kind==='plan'?(rep?'🔁 반복 일정 고치기':'일정 고치기'):'기록 고치기','<form id="editEntry"><label>활동<select id="eKind">'+options()+'</select></label>'+
     '<label id="eEtcWrap">하는 일<input id="eEtc" maxlength="20" placeholder="예: 샤워, 요리" autocomplete="off"></label>'+
-    '<label>시작 시각<input type="time" id="eWhen" required></label><label>소요 시간 (분)<input type="number" id="eLen" min="1" max="1440" required></label>'+
+    '<label>시작 시각<input type="time" id="eWhen" required></label><label>소요 시간 (분)<input type="number" id="eLen" min="1" max="'+(kind==='log'?10080:1440)+'" required></label>'+
     (kind==='log'?'<label><input type="checkbox" id="eRegret" style="display:inline;width:auto"> 다음에 줄이고 싶은 시간이야</label>':repeatFields())+
     '<small>'+new Date(x.start).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+(adding?(kind==='plan'?' 일정으로 더해.':' 기록으로 더해.'):kind==='plan'?' 일정이야.':' 기록이야. 시각과 길이만 바꿀 수 있어.')+'</small>'+
     '<p id="eErr" class="err"></p><div id="eScope" class="buttons" style="display:none"><button type="button" id="eOne">이 날만 바꾸기</button><button type="button" class="primary" id="eAll">이 날부터 전부 바꾸기</button></div><button class="primary" id="eSave">저장하기</button></form>'+
@@ -41,7 +41,8 @@ function editEntry(kind,i){
     e.preventDefault();
     const [h,m]=$('eWhen').value.split(':').map(Number),d=new Date(x.start);d.setHours(h,m,0,0);
     const start=+d,n=+$('eLen').value,end=start+n*60000,type=k.value,err=$('eErr');
-    if(!Number.isFinite(start)||!(n>=1&&n<=1440)){err.textContent='시각과 길이를 다시 확인해줘.';return}
+    if(!Number.isFinite(start)||!(n>=1&&n<=(kind==='log'?10080:1440))){err.textContent='시각과 길이를 다시 확인해줘.';return}
+    if((kind==='plan'?s.plan:s.logs)!==list||!list.includes(x)){err.textContent='다른 창에서 기록이 바뀌었어. 이 창을 닫고 다시 열어줘.';return}
     const label=type==='기타'?etcCleanLabel($('eEtc').value):'';
     if(kind==='log'){
       if(end>Date.now()){err.textContent='끝나는 시각이 아직 오지 않았어. 시작 시각이나 길이를 줄여줘.';return}
@@ -54,27 +55,33 @@ function editEntry(kind,i){
       if(rep&&!scope){$('eScope').style.display='';$('eSave').style.display='none';err.textContent='';return}
       if(label)etcRemember(label);
       const rule={type,label,time:$('eWhen').value,len:n,days:rv.days,until:rv.until};
-      if(rep&&scope==='all'){const nr=repeatChangeFrom(rep,day(new Date(x.start)),rv.days?rule:null,{type,label,start,len:n});save();render();if(nr)repeatSaid('changed',nr);else modal.close();return}
+      if(rep&&scope==='all'){
+        const nr=repeatChangeFrom(rep,day(new Date(x.start)),rv.days?rule:null,null),still=s.plan.indexOf(x);
+        if(still>=0)s.plan.splice(still,1); // 이미 지난 그날 일정도 고친 값으로 바꾼다
+        if(nr)repeatEnsureDay(nr,{type,label,start,len:n});else{const o={type,start,len:n};if(label)o.label=label;s.plan.push(o);s.plan.sort((p,q)=>p.start-q.start)}
+        if(config().agenda)refreshAgenda();save();render();if(nr)repeatSaid('changed',nr);else modal.close();return}
       if(rv.days&&!rep){ // 새 반복 일정 만들기(일반 일정을 반복으로 바꾸는 경우 포함)
-        if(!adding)s.plan.splice(i,1);
-        const nr=repeatCreate({...rule,from:day(new Date(start))});save();render();repeatSaid('made',nr);return}
+        if(!adding)s.plan.splice(s.plan.indexOf(x),1);
+        const nr=repeatCreate({...rule,from:day(new Date(start))});repeatEnsureDay(nr,{type,label,start,len:n});if(config().agenda)refreshAgenda();save();render();repeatSaid('made',nr);return}
     }
     const next={...x,type,start};
     if(kind==='plan'){next.len=n;delete next.end;if(rep)next.edited=true}else{next.end=end;next.regret=!!$('eRegret')?.checked}
     if(type!==x.type){delete next.subject;delete next.label;delete next.focus}
     if(type==='기타'){if(label){next.label=label;if(kind==='log')etcRemember(label)}else delete next.label}
-    if(adding){list.push(next);list.sort((p,q)=>p.start-q.start)}else list[i]=next;
+    if(adding){list.push(next);list.sort((p,q)=>p.start-q.start)}else list[list.indexOf(x)]=next;
     if(kind==='plan'){list.sort((p,q)=>p.start-q.start);if(config().agenda)refreshAgenda()}
     save();modal.close();render();
   };
   let sure=false;
   if($('eDel'))$('eDel').onclick=()=>{
     if(!sure){sure=true;$('eDel').textContent='정말 지울까? 한 번 더 눌러줘';$('eDel').classList.add('primary');return}
-    list.splice(i,1);if(kind==='plan'&&config().agenda)refreshAgenda();save();modal.close();render();
+    const j=(kind==='plan'?s.plan:s.logs)===list?list.indexOf(x):-1;if(j<0){modal.close();render();return}
+    list.splice(j,1);if(kind==='plan'&&config().agenda)refreshAgenda();save();modal.close();render();
   };
   let sureAll=false;
   if($('eDelAll'))$('eDelAll').onclick=()=>{
     if(!sureAll){sureAll=true;$('eDelAll').textContent='이 날부터 반복을 그만할까? 한 번 더 눌러줘';$('eDelAll').classList.add('primary');return}
+    if(s.plan!==list){modal.close();render();return}
     repeatChangeFrom(rep,day(new Date(x.start)),null,null);save();modal.close();render();
   };
 }
