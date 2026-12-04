@@ -88,13 +88,15 @@ function morning(){
   const add=(entry={type:'식사',start:Date.now(),len:30})=>{
     const row=document.createElement('div');row.className='fixedrow';
     row.innerHTML='<select aria-label="일정 종류">'+options()+'</select><input type="time" aria-label="시작 시각" required><input type="number" aria-label="소요 시간 (분)" title="소요 시간 (분)" min="1" max="1440" required><button type="button" aria-label="일정 삭제">×</button>';
-    row.children[0].value=entry.type;row.children[1].value=clock(entry.start);row.children[2].value=entry.len;row.children[3].onclick=()=>row.remove();$('fixed').append(row);
+    row.children[0].value=entry.type;row.children[1].value=clock(entry.start);row.children[2].value=entry.len;row.children[3].onclick=()=>row.remove();row._from=entry.rid||entry.label?entry:null;$('fixed').append(row);
   };
   fixed.forEach(add);$('addFixed').onclick=()=>add();
   $('morning').onsubmit=e=>{
     e.preventDefault();
     const goal=+$('mg').value,bed=$('mb').value,rest=+$('mr').value;
-    const entries=Array.from($('fixed').children,row=>({type:row.children[0].value,start:+new Date(day()+'T'+row.children[1].value),len:+row.children[2].value})).sort((a,b)=>a.start-b.start);
+    // 반복 일정 id·기타 이름은 종류가 같으면 그대로 지킨다(시각·길이를 바꾸면 그날만 바꾼 것으로 표시)
+    const entries=Array.from($('fixed').children,row=>{const o={type:row.children[0].value,start:+new Date(day()+'T'+row.children[1].value),len:+row.children[2].value},f=row._from;
+      if(f&&f.type===o.type){if(f.label)o.label=f.label;if(f.rid){o.rid=f.rid;if(f.edited||f.start!==o.start||f.len!==o.len)o.edited=true}}return o}).sort((a,b)=>a.start-b.start);
     if(entries.some((x,i)=>i&&x.start<entries[i-1].start+entries[i-1].len*MINUTE)){ $('planerror').textContent='고정 일정이 겹쳐. 시작 시각이나 길이를 조정해줘.';return }
     const other=s.plan.filter(x=>day(new Date(x.start))!==day());
     const blocks=buildAgenda(Math.max(Date.now(),s.comeback?.due||0),bedtime(bed,Date.now()),Math.max(0,goal-minutes('공부')),rest,other.concat(entries));
