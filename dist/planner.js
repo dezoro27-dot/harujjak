@@ -15,7 +15,7 @@ function buildAgenda(from, end, target, rest, fixed, first) {
     const a = Math.max(0, Math.floor((event.start - start) / MINUTE));
     const b = Math.min(count, Math.ceil((event.start + event.len * MINUTE - start) / MINUTE));
     for (let i = a; i < b; i++) {
-      if (!slots[i] || slots[i].type === '공부') slots[i] = {type:event.type, fixed:true};
+      if (!slots[i] || slots[i].type === '공부') slots[i] = event.label ? {type:event.type, fixed:true, label:event.label} : {type:event.type, fixed:true};
     }
   }
   let free = slots.filter(x => !x).length;
@@ -36,7 +36,7 @@ function buildAgenda(from, end, target, rest, fixed, first) {
     } else {run=0;breakRun=0}
     if (!slot) return;
     const at = start + i*MINUTE, last = blocks.at(-1);
-    if (last && last.type===slot.type && !!last.fixed===!!slot.fixed && last.start+last.len*MINUTE===at) last.len++;
+    if (last && last.type===slot.type && !!last.fixed===!!slot.fixed && last.label===slot.label && last.start+last.len*MINUTE===at) last.len++;
     else blocks.push({...slot,start:at,len:1});
   });
   return blocks;
