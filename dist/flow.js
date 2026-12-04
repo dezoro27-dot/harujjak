@@ -18,13 +18,13 @@ function editEntry(kind,i){
   const list=kind==='plan'?s.plan:s.logs,adding=i<0;
   // 새로 더할 때: 보고 있는 날 낮 12시(오늘이면 30분 전) 30분짜리로 시작
   const base=flowBounds()[0],st=flowDay?base+12*3600000:Math.max(base,Date.now()-1800000);
-  const x=adding?{type:'공부',start:st,end:st+1800000}:list[i];if(!x)return;
+  const x=adding?(kind==='plan'?{type:'약속',start:st,len:30}:{type:'공부',start:st,end:st+1800000}):list[i];if(!x)return;
   const len=kind==='plan'?x.len:Math.max(1,Math.round((x.end-x.start)/60000));
-  pop(adding?'이 날 기록 더하기':kind==='plan'?'일정 고치기':'기록 고치기','<form id="editEntry"><label>활동<select id="eKind">'+options()+'</select></label>'+
+  pop(adding?(kind==='plan'?'이 날 일정 더하기':'이 날 기록 더하기'):kind==='plan'?'일정 고치기':'기록 고치기','<form id="editEntry"><label>활동<select id="eKind">'+options()+'</select></label>'+
     '<label id="eEtcWrap">하는 일<input id="eEtc" maxlength="20" placeholder="예: 샤워, 요리" autocomplete="off"></label>'+
     '<label>시작 시각<input type="time" id="eWhen" required></label><label>소요 시간 (분)<input type="number" id="eLen" min="1" max="1440" required></label>'+
     (kind==='log'?'<label><input type="checkbox" id="eRegret" style="display:inline;width:auto"> 다음에 줄이고 싶은 시간이야</label>':'')+
-    '<small>'+new Date(x.start).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+(adding?' 기록으로 더해.':' 기록이야. 시각과 길이만 바꿀 수 있어.')+'</small>'+
+    '<small>'+new Date(x.start).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+(adding?(kind==='plan'?' 일정으로 더해.':' 기록으로 더해.'):' 기록이야. 시각과 길이만 바꿀 수 있어.')+'</small>'+
     '<p id="eErr" class="err"></p><button class="primary">저장하기</button></form>'+
     '<div class="buttons">'+(adding?'':'<button id="eDel">'+(kind==='plan'?'일정 지우기':'기록 지우기')+'</button>')+'<button onclick="modal.close()">그만두기</button></div>');
   const k=$('eKind');k.value=x.type;$('eWhen').value=clock(x.start);$('eLen').value=len;$('eEtc').value=x.type==='기타'?x.label||'':'';
@@ -41,7 +41,7 @@ function editEntry(kind,i){
       if(others.some(o=>o.start<end&&o.end>start)){err.textContent='다른 활동 기록과 시간이 겹쳐. 시각이나 길이를 조정해줘.';return}
     }else if(s.plan.some((o,j)=>j!==i&&o.start<end&&o.start+o.len*60000>start)){err.textContent='다른 일정과 시간이 겹쳐. 시각이나 길이를 조정해줘.';return}
     const next={...x,type,start};
-    if(kind==='plan')next.len=n;else{next.end=end;next.regret=!!$('eRegret')?.checked}
+    if(kind==='plan'){next.len=n;delete next.end}else{next.end=end;next.regret=!!$('eRegret')?.checked}
     if(type!==x.type){delete next.subject;delete next.label;delete next.focus}
     if(type==='기타'){const l=etcCleanLabel($('eEtc').value);if(l){next.label=l;etcRemember(l)}else delete next.label}
     if(adding){list.push(next);list.sort((p,q)=>p.start-q.start)}else list[i]=next;
@@ -63,7 +63,7 @@ home=function(){
   const nav='<div class="flowNav"><button class="text" onclick="flowGo(1)" aria-label="하루 전"'+(flowDay>=FLOW_MAX?' disabled':'')+'>‹</button><h2>'+label+'</h2><button class="text" onclick="flowGo(-1)" aria-label="하루 뒤"'+(flowDay?'':' disabled')+'>›</button></div>';
   const add=flowDay?'<button class="text" onclick="editEntry(\'log\',-1)">＋ 이 날 기록 더하기</button>':'<button class="text" onclick="logForm()">＋ 지난 활동 기록</button>';
   let out=html.replace('<section class="card"><div class="row"><h2>오늘의 흐름</h2><button class="text" onclick="logForm()">＋ 지난 활동 기록</button></div>','<section class="card" id="flowCard"><div class="row">'+nav+add+'</div>');
-  if(flowDay)out=out.replace('<div class="buttons"><button onclick="replan()">계획이 바뀌었어</button><button onclick="schedule()">＋ 일정 잡기</button></div>','<div class="buttons"><button onclick="flowDay=0;render()">오늘로 돌아가기</button></div>');
+  if(flowDay)out=out.replace('<div class="buttons"><button onclick="replan()">계획이 바뀌었어</button><button onclick="schedule()">＋ 일정 잡기</button></div>','<div class="buttons"><button onclick="editEntry(\'plan\',-1)">＋ 이 날 일정 더하기</button><button onclick="flowDay=0;render()">오늘로 돌아가기</button></div>');
   return out;
 };
 document.head.insertAdjacentHTML('beforeend','<style>.flowNav{display:flex;align-items:center;gap:4px}.flowNav h2{margin:0}.flowNav button{font-size:20px;padding:0 8px;line-height:1.2}.flowNav button:disabled{opacity:.3}</style>');
