@@ -132,7 +132,9 @@ function cookieSpent(item){
 const baseSnackShopCookie=snackShop;
 snackShop=function(message=''){
   if(String(message).startsWith('교환했어!')){const last=readSnacks().history.at(-1);if(last)return cookieSpent(last)}
-  return baseSnackShopCookie(message);
+  const r=baseSnackShopCookie(message);
+  $('sheet')?.querySelector('#sheet > details, details')?.insertAdjacentHTML('beforebegin','<button id="ckHistBtn" onclick="cookieHistory()">📜 쿠키 기록 보기</button>');
+  return r;
 };
 
 // 백업·복구 코드로 기록을 되살리면 원래 있던 쿠키라서 '구워졌어' 창을 띄우지 않는다
@@ -148,3 +150,36 @@ async function afterRestore(){
   try{if(typeof applyBg==='function')applyBg();if(typeof prepareDress==='function'&&s.dress?.head){await prepareDress(s.dress.head);render()}}catch{}
   try{if(typeof photoReq==='function'){const keep=new Set(allPhotoIds()),keys=await photoReq('readonly',st=>st.getAllKeys());for(const k of keys)if(!keep.has(k))await photoDel(k)}}catch{}
 }
+
+// ── 쿠키 기록: 공부 기록에서 누적 1시간을 넘긴 순간(구운 쿠키)과 보상함 교환 기록(쓴 쿠키)을 날짜별로 보여준다.
+// 구운 시각은 공부 기록에서 매번 다시 계산해서, 기록을 고치거나 지워도 늘 맞게 나온다.
+function cookieEvents(){
+  const hour=3600000,iv=items().filter(x=>x.type==='공부'&&x.end>x.start).map(x=>[x.start,Math.min(Date.now(),x.end)]).sort((a,b)=>a[0]-b[0]);
+  const ev=[];let end=0,total=0,n=0;
+  for(const [a0,b] of iv){const a=Math.max(end,a0);if(b<=a){end=Math.max(end,b);continue}
+    while(total+(b-a)>=(n+1)*hour){n++;ev.push({at:a+((n*hour)-total),kind:'bake',n})}
+    total+=b-a;end=Math.max(end,b)}
+  for(const h of readSnacks().history)ev.push({at:h.at,kind:'spend',name:h.name,cost:h.cost});
+  return ev.sort((x,y)=>y.at-x.at);
+}
+function cookieHistLine(t){
+  const p=typeof persona==='function'?persona():'coach';
+  return {coach:'지금까지 쿠키 '+t.earned+'개를 구웠고, '+t.spent+'개를 보상으로 썼어. 하나하나가 공부한 1시간이야.',
+    warm:'쿠키 '+t.earned+'개, 전부 네가 버틴 시간이야. 그중 '+t.spent+'개는 너한테 잘 써줬네. 정말 잘하고 있어.',
+    kind:'우와, 지금까지 쿠키 '+t.earned+'개나 구웠어! '+t.spent+'개는 보상으로 냠냠! 최고야!',
+    smart:'누적 구운 쿠키 '+t.earned+'개, 사용 '+t.spent+'개, 잔액 '+t.balance+'개.'}[p]||'';
+}
+function cookieHistory(){
+  const all=cookieEvents(),t=snackTotals(items(),readSnacks().history),spent=readSnacks().history.reduce((n,x)=>n+x.cost,0);
+  const byDay=new Map();for(const e of all){const k=day(new Date(e.at));if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(e)}
+  const days=[...byDay].slice(0,30);
+  const dayHtml=days.map(([k,list])=>{const bake=list.filter(e=>e.kind==='bake').length,use=list.filter(e=>e.kind==='spend').reduce((n,e)=>n+e.cost,0);
+    return '<div class="ckDay"><div class="row"><b>'+new Date(k+'T00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+'</b><small>'+(bake?'🍪 +'+bake:'')+(bake&&use?' · ':'')+(use?'🎁 −'+use:'')+'</small></div>'+
+      list.map(e=>'<div class="ckEv"><small>'+clock(e.at)+'</small>'+(e.kind==='bake'?'<span>🍪 쿠키 구움 <small>(공부 누적 '+e.n+'시간)</small></span>':'<span>🎁 '+esc(e.name)+' <small>쿠키 '+e.cost+'개 사용</small></span>')+'</div>').join('')+'</div>'}).join('');
+  pop('📜 쿠키 기록','<p class="bubble">'+cookieHistLine({earned:t.earned,spent,balance:t.balance})+'</p>'+
+    '<div class="ckStats"><div><b>'+t.earned+'개</b><small>구운 쿠키</small></div><div><b>'+spent+'개</b><small>쓴 쿠키</small></div><div><b>'+t.balance+'개</b><small>남은 쿠키</small></div></div>'+
+    (days.length?dayHtml:'<p class="empty">아직 쿠키 기록이 없어. 공부 1시간을 채우면 첫 쿠키가 구워져.</p>')+
+    (byDay.size>30?'<small>최근 30일치만 보여줘.</small>':'')+
+    '<div class="buttons"><button class="primary" onclick="snackShop()">보상함으로</button><button onclick="modal.close()">닫기</button></div>');
+}
+document.head.insertAdjacentHTML('beforeend','<style>.ckDay{border-top:1px dashed #e2d6bd;padding:8px 0}.ckDay .row b{font-size:15px}.ckDay .row small{color:#8a6230;font-weight:700}.ckEv{display:flex;gap:10px;font-size:14px;padding:2px 0 2px 4px}.ckEv>small{min-width:42px;color:#7a6a52}.ckEv span small{color:#8a8070}#ckHistBtn{margin-top:10px}</style>');
