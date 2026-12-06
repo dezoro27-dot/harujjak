@@ -144,3 +144,21 @@ report=function(){
   return i<0?html+tgCard():html.slice(0,i)+tgCard()+html.slice(i);
 };
 document.head.insertAdjacentHTML('beforeend','<style>.tgKinds{margin:12px 0 6px}.tgNav{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}.tgNav button{padding:4px 14px}.tgNav button:disabled{opacity:.35}.tgBig{background:#f4f5ec;border-radius:14px;padding:12px 14px;margin:6px 0 10px}.tgBig b{display:block;font-size:24px}.tgBig.over b{color:#50684b}.tgBig.short b{color:#a0583a}.tgCard .bar.thin{height:7px;margin:4px 0 10px}.tgCard .bar.thin i{background:#c99a7a}.tgSum{border-top:1px dashed #dbdfd3;padding-top:8px;margin-top:4px}.tgHM{display:flex;align-items:flex-end;gap:6px}.tgHM label{flex:1;margin-bottom:12px}.tgHM span{padding-bottom:22px}.tgDays button{min-width:42px}.tgCard h3{margin-top:12px}.tgScr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}.tgScr button{white-space:nowrap;font-size:14px}.tgScrRow{display:flex;align-items:center;gap:5px;padding:8px 0;border-top:1px dashed #dbdfd3}.tgScrRow>div{flex:1}.tgScrRow b,.tgScrRow small{display:block}.tgScrRow input{width:52px;margin:0;padding:8px 6px;text-align:center}.tgScrRow span{font-size:14px}.tgHow{margin:0 0 8px}.tgHow summary{cursor:pointer;font-size:14px;color:#556d4c}</style>');
+// 하루 마감(diary) 창에서도 오늘 스크린 타임을 묻는다. 새벽 5시 전에 마감하면 어제 날짜로 넣는다.
+// 도장을 누르면 창이 바로 닫히니 입력할 때마다 바로 저장한다(비우면 안 넣은 걸로).
+const baseDiaryTg=diary;
+diary=function(){
+  baseDiaryTg();
+  const d=new Date().getHours()<5?addDays(day(),-1):day(),v=tgScreen(d),rec=tgPhoneRec(d),st=$('sheet').querySelector('.stamps');if(!st)return;
+  const p=typeof persona==='function'?persona():'coach';
+  st.insertAdjacentHTML('beforebegin','<div class="tgDiary"><p class="talkLabel">'+(d===day()?'오늘':'어제('+d.slice(5).replace('-','/')+')')+' 스크린 타임 <small>공부 말고 폰 쓴 시간</small></p>'+
+    '<div class="tgScrRow"><div><small>기록한 폰 '+(rec?dur(rec):'없음')+'</small><small>'+({coach:'몰라도 비워둬도 돼.',warm:'몰라도 괜찮아, 비워둬.',kind:'몰라도 괜찮아!',smart:'미입력 가능.'}[p])+'</small></div>'+
+    '<input type="number" min="0" max="24" inputmode="numeric" id="tgDH" placeholder="-" value="'+(v==null?'':Math.floor(v/60))+'"><span>시간</span><input type="number" min="0" max="59" inputmode="numeric" id="tgDM" placeholder="-" value="'+(v==null?'':v%60)+'"><span>분</span></div>'+
+    '<small class="tgSaved" id="tgDSaved"></small></div>');
+  const keep=()=>{const h=$('tgDH').value,m=$('tgDM').value;s.screen={...(s.screen||{})};
+    if(h===''&&m===''){delete s.screen[d];$('tgDSaved').textContent='';save();return}
+    const x=(+h||0)*60+(+m||0);if(!(x>=0&&x<=1440)||+m>59||+h<0||+m<0){$('tgDSaved').textContent='시간을 다시 확인해줘.';return}
+    s.screen[d]=x;save();$('tgDSaved').textContent='✓ '+dur(x)+' 저장했어'};
+  $('tgDH').oninput=keep;$('tgDM').oninput=keep;
+};
+document.head.insertAdjacentHTML('beforeend','<style>.tgDiary{margin:4px 0 10px}.tgDiary .talkLabel small{font-weight:400;color:#64705e}.tgDiary .tgScrRow{border-top:0;padding:2px 0}.tgSaved{color:#50684b}</style>');
