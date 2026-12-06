@@ -23,7 +23,7 @@ function tgRange(kind=tgKind(),off=tgOff){
 function tgPieces(da,db){return items().filter(x=>x.end>da&&x.start<db).map(x=>({...x,s0:Math.max(x.start,da),e0:Math.min(x.end,db)})).filter(x=>x.e0>x.s0).sort((p,q)=>p.s0-q.s0)}
 // 그날 버려진 시간(분): 종류별
 function tgWaste(d){
-  const da=+new Date(d+'T00:00'),db=+new Date(addDays(d,1)+'T00:00'),ps=tgPieces(da,db),w={rest:0,meal:0,move:0,phone:0,regret:0,gap:0,need:0};
+  const da=+new Date(d+'T00:00'),db=+new Date(addDays(d,1)+'T00:00'),ps=tgPieces(da,db),w={rest:0,meal:0,move:0,phone:0,phoneX:0,regret:0,gap:0,need:0};
   for(const x of ps){const m=(x.e0-x.s0)/60000;if(x.type==='공부')continue;
     if(x.regret&&!['휴식','식사','이동','폰 사용'].includes(x.type)){w.regret+=m;continue}
     if(x.type==='폰 사용')w.phone+=m;else if(x.type==='이동')w.move+=m;
@@ -33,9 +33,13 @@ function tgWaste(d){
   // 기록과 기록 사이 30분 넘게 비어 있던 시간(잘 시간 전까지만)
   const bed=bedtime(s.bed||'23:00',da+12*3600000);let end=null;
   for(const x of ps){if(end!==null&&x.s0-end>TG_GAP*60000&&end<bed)w.gap+=(Math.min(x.s0,bed)-end)/60000;end=end===null?x.e0:Math.max(end,x.e0)}
+  // 스크린 타임(공부 말고 폰 쓴 시간)을 넣은 날: 기록한 폰 사용보다 많은 만큼이 '기록 안 한 폰 사용'.
+  // 기록 없이 비어 있던 시간에 폰을 봤을 가능성이 크니, 빈 시간에서 먼저 빼서 두 번 세지 않는다.
+  const scr=tgScreen(d);if(scr!=null){const x=Math.max(0,scr-w.phone),g=Math.min(w.gap,x);w.phoneX=x;w.gap-=g}
   for(const k in w)w[k]=Math.round(w[k]);return w;
 }
-const TG_WHY=[['phone','📱 폰 사용','전부'],['rest','☕ 긴 휴식','한 번에 30분 넘은 만큼'],['meal','🍚 긴 식사','한 번에 1시간 넘은 만큼'],['move','🚶 이동','전부'],['regret','😣 아쉬움 표시한 시간','약속·병원·기타 중 표시한 것'],['gap','❔ 기록 없는 빈 시간','기록 사이 30분 넘게 빈 시간']];
+function tgScreen(d){const v=s.screen?.[d];return typeof v==='number'&&v>=0?v:null}
+const TG_WHY=[['phone','📱 폰 사용','기록한 것 전부'],['phoneX','📵 기록 안 한 폰 사용','스크린 타임에서 기록 뺀 만큼'],['rest','☕ 긴 휴식','한 번에 30분 넘은 만큼'],['meal','🍚 긴 식사','한 번에 1시간 넘은 만큼'],['move','🚶 이동','전부'],['regret','😣 아쉬움 표시한 시간','약속·병원·기타 중 표시한 것'],['gap','❔ 기록 없는 빈 시간','기록 사이 30분 넘게 빈 시간']];
 function tgStats(kind,off){
   const R=tgRange(kind,off),since=s.target?.since||tgFirstDay(),today=day(),days=[];
   for(let d=R.a;d<R.b;d=addDays(d,1)){if(d<since||d>today)continue;
@@ -44,7 +48,7 @@ function tgStats(kind,off){
   const goal=done.reduce((n,x)=>n+x.g,0),study=done.reduce((n,x)=>n+x.m,0);
   const shortDays=done.filter(x=>x.m<x.g),metDays=done.filter(x=>x.g&&x.m>=x.g);
   const short=shortDays.reduce((n,x)=>n+x.g-x.m,0),over=done.reduce((n,x)=>n+Math.max(0,x.m-x.g),0);
-  const waste={rest:0,meal:0,move:0,phone:0,regret:0,gap:0,need:0};
+  const waste={rest:0,meal:0,move:0,phone:0,phoneX:0,regret:0,gap:0,need:0};
   for(const x of shortDays){const w=tgWaste(x.d);for(const k in w)waste[k]+=w[k]}
   const wasted=TG_WHY.reduce((n,[k])=>n+waste[k],0);
   return {R,days,done,todayRow,goal,study,net:study-goal,shortDays,metDays,short,over,waste,wasted,since};
@@ -86,6 +90,8 @@ function tgCard(){
         (rows.length?rows.map(([k,t,h,v])=>'<div class="row"><span>'+t+' <small>'+h+'</small></span><b>'+dur(v)+'</b></div><div class="bar thin"><i style="width:'+Math.min(100,v/Math.max(st.short,rows[0][3])*100)+'%"></i></div>').join(''):'<p class="empty">버려진 시간으로 잡힌 기록이 없어.</p>')+
         '<div class="row tgSum"><span>버려진 시간 합계</span><b>'+dur(st.wasted)+' / 부족 '+dur(st.short)+'</b></div>'+
         '<p class="bubble">'+line+'</p>';
+      const miss=st.shortDays.filter(x=>tgScreen(x.d)==null).length;
+      html+='<div class="tgScr"><small>'+(miss?'못 채운 날 중 '+miss+'일은 스크린 타임이 비어 있어. 넣으면 기록 안 한 폰 시간도 잡혀.':'못 채운 날 스크린 타임을 다 넣었어.')+'</small><button onclick="tgScreenForm()">📱 스크린 타임 넣기</button></div>';
     }
   }
   if(st.todayRow)html+='<small>오늘은 아직 진행 중이라 계산에서 뺐어 · 지금까지 '+dur(st.todayRow.m)+(st.todayRow.g?' / '+dur(st.todayRow.g):' (쉬는 날)')+'</small>';
@@ -113,10 +119,28 @@ function tgForm(){
     s.goal=min;const c=config();if(!c.adjusted&&!c.agenda){c.goal=min;c.original=min}
     save();modal.close();tgOff=0;tab='report';render()};
 }
+// 스크린 타임 넣기: 끝난 날 최근 14일, 공부 말고 폰 쓴 시간(시간·분). 비워두면 안 넣은 걸로 본다.
+function tgScreenDays(){const since=s.target?.since||tgFirstDay(),out=[];for(let i=1;i<=14;i++){const d=addDays(day(),-i);if(d<since)break;out.push(d)}return out}
+function tgPhoneRec(d){const da=+new Date(d+'T00:00'),db=+new Date(addDays(d,1)+'T00:00');return minutesIn('폰 사용',da,db)}
+function tgScreenForm(){
+  const days=tgScreenDays(),p=typeof persona==='function'?persona():'coach';
+  if(!days.length)return pop('📱 스크린 타임 넣기','<p class="bubble">아직 끝난 날이 없어. 내일부터 넣을 수 있어.</p>');
+  pop('📱 스크린 타임 넣기','<p class="bubble">'+({coach:'휴대폰 스크린 타임을 보고, 공부 말고 폰 쓴 시간을 적어줘. 기록 안 한 폰 시간까지 잡아서 분석할게.',warm:'기록 못 한 폰 시간도 괜찮아. 스크린 타임 보고 적어주면 내가 같이 볼게. 탓하려는 게 아니라 알아두려는 거야.',kind:'스크린 타임 보고 적어줘! 기록 안 한 폰 시간까지 내가 다 찾아줄게!',smart:'스크린 타임 기준 공부 외 사용 시간을 입력. 기록과의 차이를 미기록 폰 사용으로 집계.'}[p])+'</p>'+
+    '<details class="tgHow"><summary>스크린 타임은 어디서 봐?</summary><small>아이폰: 설정 → 스크린 타임 → 모든 활동 보기 → 위에서 날짜 고르기<br>안드로이드: 설정 → 디지털 웰빙 → 대시보드(또는 그래프)에서 날짜 고르기<br>인강·공부 앱·하루짝 쓴 시간은 빼고 적어줘. 휴대폰은 보통 최근 1주일만 보여줘.</small></details>'+
+    '<form id="tgScrF">'+days.map(d=>{const v=tgScreen(d),w='일월화수목금토'[new Date(d+'T12:00').getDay()],rec=tgPhoneRec(d);
+      return '<div class="tgScrRow"><div><b>'+d.slice(5).replace('-','/')+' ('+w+')</b><small>기록한 폰 '+(rec?dur(rec):'없음')+'</small></div><input type="number" min="0" max="24" inputmode="numeric" data-d="'+d+'" data-u="h" placeholder="-" value="'+(v==null?'':Math.floor(v/60))+'"><span>시간</span><input type="number" min="0" max="59" inputmode="numeric" data-d="'+d+'" data-u="m" placeholder="-" value="'+(v==null?'':v%60)+'"><span>분</span></div>'}).join('')+
+    '<p id="tgScrErr" class="err"></p><button class="primary">저장하기</button></form>');
+  $('tgScrF').onsubmit=e=>{e.preventDefault();const next={...(s.screen||{})};
+    for(const d of days){const h=document.querySelector('[data-d="'+d+'"][data-u="h"]').value,m=document.querySelector('[data-d="'+d+'"][data-u="m"]').value;
+      if(h===''&&m===''){delete next[d];continue}
+      const v=(+h||0)*60+(+m||0);if(!(v>=0&&v<=1440)||+m>59){$('tgScrErr').textContent=d.slice(5).replace('-','/')+' 시간을 다시 확인해줘.';return}
+      next[d]=v}
+    s.screen=next;save();modal.close();render()};
+}
 const baseReportTg=report;
 report=function(){
   const html=baseReportTg();if(demo)return html;
   const i=html.indexOf('<div class="buttons period">');
   return i<0?html+tgCard():html.slice(0,i)+tgCard()+html.slice(i);
 };
-document.head.insertAdjacentHTML('beforeend','<style>.tgKinds{margin:12px 0 6px}.tgNav{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}.tgNav button{padding:4px 14px}.tgNav button:disabled{opacity:.35}.tgBig{background:#f4f5ec;border-radius:14px;padding:12px 14px;margin:6px 0 10px}.tgBig b{display:block;font-size:24px}.tgBig.over b{color:#50684b}.tgBig.short b{color:#a0583a}.tgCard .bar.thin{height:7px;margin:4px 0 10px}.tgCard .bar.thin i{background:#c99a7a}.tgSum{border-top:1px dashed #dbdfd3;padding-top:8px;margin-top:4px}.tgHM{display:flex;align-items:flex-end;gap:6px}.tgHM label{flex:1;margin-bottom:12px}.tgHM span{padding-bottom:22px}.tgDays button{min-width:42px}.tgCard h3{margin-top:12px}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.tgKinds{margin:12px 0 6px}.tgNav{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}.tgNav button{padding:4px 14px}.tgNav button:disabled{opacity:.35}.tgBig{background:#f4f5ec;border-radius:14px;padding:12px 14px;margin:6px 0 10px}.tgBig b{display:block;font-size:24px}.tgBig.over b{color:#50684b}.tgBig.short b{color:#a0583a}.tgCard .bar.thin{height:7px;margin:4px 0 10px}.tgCard .bar.thin i{background:#c99a7a}.tgSum{border-top:1px dashed #dbdfd3;padding-top:8px;margin-top:4px}.tgHM{display:flex;align-items:flex-end;gap:6px}.tgHM label{flex:1;margin-bottom:12px}.tgHM span{padding-bottom:22px}.tgDays button{min-width:42px}.tgCard h3{margin-top:12px}.tgScr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}.tgScr button{white-space:nowrap;font-size:14px}.tgScrRow{display:flex;align-items:center;gap:5px;padding:8px 0;border-top:1px dashed #dbdfd3}.tgScrRow>div{flex:1}.tgScrRow b,.tgScrRow small{display:block}.tgScrRow input{width:52px;margin:0;padding:8px 6px;text-align:center}.tgScrRow span{font-size:14px}.tgHow{margin:0 0 8px}.tgHow summary{cursor:pointer;font-size:14px;color:#556d4c}</style>');
