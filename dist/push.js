@@ -1,6 +1,6 @@
 // 앱을 닫아도 오는 알림(웹 푸시). 앱 상태가 바뀔 때마다 앞으로 보낼 알림 목록을 서버에 통째로 다시 보낸다.
 // 보내는 것: 복귀 시각, 10분 휴식 끝, 미뤄둔 비타민, 고정 일정 5분 전, 매일 비타민(챙긴 날은 건너뜀).
-// 스트레칭은 공부를 끊지 않도록 푸시로 보내지 않는다(다음 휴식 때 앱 안에서만).
+// 스트레칭 푸시는 stretch.js에서 더한다(공부 중 정한 간격마다, 루틴 설정에서 끌 수 있음).
 const pushConfigured=()=>typeof PUSH_API==='string'&&PUSH_API.startsWith('https://');
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:'&&pushConfigured();
 const pushOn=()=>!!ui.push;
@@ -79,7 +79,7 @@ async function enablePush(){
   if(perm!=='granted')return pop('알림이 꺼져 있어','<p class="bubble">휴대폰 설정에서 이 앱의 알림을 허용해야 보낼 수 있어. 허용한 뒤 다시 켜줘.</p>');
   ui.push=true;saveUi();
   try{await pushPost('/test',{subscription:await pushSubscription()});await pushSync(true);
-    pop('알림 켰어!','<img class="welcome" src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">시험 알림 하나 보냈어. 앞으로 앱을 닫아도 아침 8시, 잘 시간 30분 전, 다녀올 시간, 비타민, 일정 5분 전, 일요일 저녁 8시 한 주 돌아보기를 알려줄게. 시각은 하루 설정에서 바꿀 수 있어. 스트레칭은 공부를 끊지 않게 앱 안에서만 물어볼게.</p>');
+    pop('알림 켰어!','<img class="welcome" src="back.webp" alt="'+POSE_ALT.back+'"><p class="bubble">시험 알림 하나 보냈어. 앞으로 앱을 닫아도 아침 8시, 잘 시간 30분 전, 다녀올 시간, 비타민, 일정 5분 전, 일요일 저녁 8시 한 주 돌아보기를 알려줄게. 시각은 하루 설정에서 바꿀 수 있어. 스트레칭 간격을 정해 두면 공부 중에도 알려줄게.</p>');
   }catch(e){ui.push=false;saveUi();pop('지금은 연결이 안 돼','<p class="bubble">알림 서버에 연결하지 못했어. 인터넷을 확인하고 잠시 뒤 다시 켜줘.</p>')}
 }
 async function disablePush(){
@@ -94,7 +94,7 @@ function pushBlockedReason(){
 }
 function pushSettingsHtml(){
   const on=pushOn()&&pushSupported()&&Notification.permission==='granted';
-  return '<div class="pushBox"><label><input type="checkbox" id="pushOpt" style="display:inline;width:auto"'+(on?' checked':'')+'> 앱을 닫아도 알림 받기</label><small>아침 · 잘 시간 · 다녀올 시간 · 10분 휴식 끝 · 비타민 · 고정 일정 5분 전 · 일요일 저녁 한 주 돌아보기. 스트레칭은 공부를 끊지 않게 앱 안에서만 알려줘.'+(isIOS&&!standalone()?' 아이폰은 홈 화면 앱에서만 켤 수 있어.':'')+'</small>'+(on?'<label class="inline">아침 알림 <select id="morningOpt">'+['','06:00','06:30','07:00','07:30','08:00','08:30','09:00','10:00'].map(v=>'<option value="'+v+'"'+(v===morningTime()?' selected':'')+'>'+(v||'끄기')+'</option>').join('')+'</select></label><label class="inline">잘 시간 알림 <select id="bedOpt">'+[[0,'끄기'],[30,'30분 전'],[60,'1시간 전']].map(([v,l])=>'<option value="'+v+'"'+(v===bedBefore()?' selected':'')+'>'+l+'</option>').join('')+'</select><small class="hint">취침 '+esc(s.bed||'')+' 기준</small></label><label class="inline">일요일 저녁 돌아보기 알림 <select id="weeklyOpt">'+['','18:00','19:00','20:00','21:00','22:00'].map(v=>'<option value="'+v+'"'+(v===weeklyTime()?' selected':'')+'>'+(v||'끄기')+'</option>').join('')+'</select></label><button type="button" class="text" id="pushTest">시험 알림 보내기</button>':'')+(on&&ui.pushError?'<small class="err">마지막 연결 실패 · 다음에 앱을 열면 다시 시도할게.</small>':'')+'</div>';
+  return '<div class="pushBox"><label><input type="checkbox" id="pushOpt" style="display:inline;width:auto"'+(on?' checked':'')+'> 앱을 닫아도 알림 받기</label><small>아침 · 잘 시간 · 다녀올 시간 · 10분 휴식 끝 · 비타민 · 고정 일정 5분 전 · 일요일 저녁 한 주 돌아보기 · 스트레칭(루틴 설정에서 간격을 정한 경우).'+(isIOS&&!standalone()?' 아이폰은 홈 화면 앱에서만 켤 수 있어.':'')+'</small>'+(on?'<label class="inline">아침 알림 <select id="morningOpt">'+['','06:00','06:30','07:00','07:30','08:00','08:30','09:00','10:00'].map(v=>'<option value="'+v+'"'+(v===morningTime()?' selected':'')+'>'+(v||'끄기')+'</option>').join('')+'</select></label><label class="inline">잘 시간 알림 <select id="bedOpt">'+[[0,'끄기'],[30,'30분 전'],[60,'1시간 전']].map(([v,l])=>'<option value="'+v+'"'+(v===bedBefore()?' selected':'')+'>'+l+'</option>').join('')+'</select><small class="hint">취침 '+esc(s.bed||'')+' 기준</small></label><label class="inline">일요일 저녁 돌아보기 알림 <select id="weeklyOpt">'+['','18:00','19:00','20:00','21:00','22:00'].map(v=>'<option value="'+v+'"'+(v===weeklyTime()?' selected':'')+'>'+(v||'끄기')+'</option>').join('')+'</select></label><button type="button" class="text" id="pushTest">시험 알림 보내기</button>':'')+(on&&ui.pushError?'<small class="err">마지막 연결 실패 · 다음에 앱을 열면 다시 시도할게.</small>':'')+'</div>';
 }
 const baseRender2=render;
 render=function(){baseRender2();pushSync()};
