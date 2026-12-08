@@ -23,10 +23,10 @@ function tgRange(kind=tgKind(),off=tgOff){
 function tgPieces(da,db){return items().filter(x=>x.end>da&&x.start<db).map(x=>({...x,s0:Math.max(x.start,da),e0:Math.min(x.end,db)})).filter(x=>x.e0>x.s0).sort((p,q)=>p.s0-q.s0)}
 // 그날 버려진 시간(분): 종류별
 function tgWaste(d){
-  const da=+new Date(d+'T00:00'),db=+new Date(addDays(d,1)+'T00:00'),ps=tgPieces(da,db),w={rest:0,meal:0,move:0,phone:0,phoneX:0,regret:0,gap:0,need:0};
+  const da=+new Date(d+'T00:00'),db=+new Date(addDays(d,1)+'T00:00'),ps=tgPieces(da,db),w={rest:0,meal:0,move:0,phone:0,phoneX:0,play:0,regret:0,gap:0,need:0};
   for(const x of ps){const m=(x.e0-x.s0)/60000;if(x.type==='공부')continue;
-    if(x.regret&&!['휴식','식사','이동','폰 사용'].includes(x.type)){w.regret+=m;continue}
-    if(x.type==='폰 사용')w.phone+=m;else if(x.type==='이동')w.move+=m;
+    if(x.regret&&!['휴식','식사','이동','폰 사용','놀기'].includes(x.type)){w.regret+=m;continue}
+    if(x.type==='폰 사용')w.phone+=m;else if(x.type==='놀기')w.play+=m;else if(x.type==='이동')w.move+=m;
     else if(x.type==='휴식')w.rest+=x.regret?m:Math.max(0,m-TG_REST);
     else if(x.type==='식사')w.meal+=x.regret?m:Math.max(0,m-TG_MEAL);
     else if(x.type==='약속'||x.type==='병원')w.need+=m}
@@ -39,7 +39,7 @@ function tgWaste(d){
   for(const k in w)w[k]=Math.round(w[k]);return w;
 }
 function tgScreen(d){const v=s.screen?.[d];return typeof v==='number'&&v>=0?v:null}
-const TG_WHY=[['phone','📱 폰 사용','기록한 것 전부'],['phoneX','📵 기록 안 한 폰 사용','스크린 타임에서 기록 뺀 만큼'],['rest','☕ 긴 휴식','한 번에 30분 넘은 만큼'],['meal','🍚 긴 식사','한 번에 1시간 넘은 만큼'],['move','🚶 이동','전부'],['regret','😣 아쉬움 표시한 시간','약속·병원·기타 중 표시한 것'],['gap','❔ 기록 없는 빈 시간','기록 사이 30분 넘게 빈 시간']];
+const TG_WHY=[['phone','📱 폰 사용','기록한 것 전부'],['phoneX','📵 기록 안 한 폰 사용','스크린 타임에서 기록 뺀 만큼'],['play','🎮 노는 시간','전부'],['rest','☕ 긴 휴식','한 번에 30분 넘은 만큼'],['meal','🍚 긴 식사','한 번에 1시간 넘은 만큼'],['move','🚶 이동','전부'],['regret','😣 아쉬움 표시한 시간','약속·병원·기타 중 표시한 것'],['gap','❔ 기록 없는 빈 시간','기록 사이 30분 넘게 빈 시간']];
 function tgStats(kind,off){
   const R=tgRange(kind,off),since=s.target?.since||tgFirstDay(),today=day(),days=[];
   for(let d=R.a;d<R.b;d=addDays(d,1)){if(d<since||d>today)continue;
@@ -48,7 +48,7 @@ function tgStats(kind,off){
   const goal=done.reduce((n,x)=>n+x.g,0),study=done.reduce((n,x)=>n+x.m,0);
   const shortDays=done.filter(x=>x.m<x.g),metDays=done.filter(x=>x.g&&x.m>=x.g);
   const short=shortDays.reduce((n,x)=>n+x.g-x.m,0),over=done.reduce((n,x)=>n+Math.max(0,x.m-x.g),0);
-  const waste={rest:0,meal:0,move:0,phone:0,phoneX:0,regret:0,gap:0,need:0};
+  const waste={rest:0,meal:0,move:0,phone:0,phoneX:0,play:0,regret:0,gap:0,need:0};
   for(const x of shortDays){const w=tgWaste(x.d);for(const k in w)waste[k]+=w[k]}
   const wasted=TG_WHY.reduce((n,[k])=>n+waste[k],0);
   return {R,days,done,todayRow,goal,study,net:study-goal,shortDays,metDays,short,over,waste,wasted,since};
