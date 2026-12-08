@@ -59,11 +59,26 @@ function dkMomo(){const p=typeof persona==='function'?persona():'coach';
   return ({coach:'도깨비가 왔어! 공부 1시간 하면 쫓아낼 수 있어. 지금 바로 시작하자.',warm:'무서워하지 마, 내가 옆에 있을게. 같이 공부 1시간만 하면 도깨비는 도망가.',kind:'으악 도깨비다! 공부 1시간 하면 쫓아낼 수 있대! 같이 하자!',smart:'도깨비 퇴치 조건: 이후 공부 60분. 즉시 시작해.'})[p]}
 function dkGoneLine(){const p=typeof persona==='function'?persona():'coach';
   return ({coach:'공부 1시간으로 도깨비를 쫓아냈어. 이 기세로 계속 가자.',warm:'해냈어. 도깨비도 네 끈기에 놀라서 도망갔어. 정말 대견해.',kind:'도깨비 퇴치 성공! 최고야! 🎉',smart:'도깨비 퇴치 완료. 오늘 남은 시간도 공부로 채워.'})[p]}
-const DK_SAY='크흐흐흐… 오늘 세 시간이나 놀았구나. 책상이 비면 그 자리는 내 거야… 공부 안 하는 아이 방엔 내가 눌러산다. 방망이 뚝딱… 뚝딱…';
+// 도깨비 말도 고른 성격에 맞춰: 해결책=대놓고 위협, 따뜻한=속삭이듯 으스스, 상냥한=장난스럽게 무섭게, 똑똑한=차갑게 계산
+function dkLine(k){const p=typeof persona==='function'?persona():'coach';return ({
+  say:{coach:'크흐흐흐… 오늘 세 시간이나 놀았구나. 책상이 비면 그 자리는 내 거야… 공부 안 하는 아이 방엔 내가 눌러산다. 방망이 뚝딱… 뚝딱…',
+    warm:'쉿… 나야. 세 시간 동안 네가 책을 덮어두는 걸 다 지켜봤어… 외로웠지? 이제 내가 곁에 있어 줄게… 영원히… 크흐흐…',
+    kind:'까꿍~♪ 도깨비 등장! 세 시간이나 놀았으니까 이제 이 방은 내 놀이터야~ 네 연필도, 공책도 내가 다 가져갈 거야! 히히히…',
+    smart:'놀기 누적 3시간 확인. 책상 점유권은 나에게 넘어왔다… 공부 60분이 기록되기 전까진 이 방에서 나가지 않는다. 계산은 정확하지. 크크크…'},
+  push:{coach:'👹 크흐흐… 오늘 3시간이나 놀았지? 네 책상은 이제 내 거야. 공부 1시간 해야 나간다…',
+    warm:'👹 쉿… 3시간 내내 지켜봤어. 책상 앞에 앉기 전까진 네 곁을 안 떠날 거야…',
+    kind:'👹 까꿍~ 3시간 놀았지? 네 방은 이제 내 놀이터야! 공부 1시간 하면 나가 줄게~ 히히',
+    smart:'👹 놀기 3시간 초과. 책상 점유 개시. 해제 조건: 공부 60분.'},
+  bye:{coach:'크윽… 공부 냄새… 오늘은 물러간다. 하지만 또 놀기만 하면 다시 온다…',
+    warm:'아… 네가 끝까지 앉아 있었구나… 이번엔 내가 갈게. 다음엔… 몰라… 크흐흐…',
+    kind:'에잇, 공부해 버렸잖아! 재미없어~ 오늘은 갈게! 또 놀러 올 거야~',
+    smart:'공부 60분 확인. 점유 해제. 단, 다음 3시간 초과 시 자동 재방문한다.'},
+  scared:{coach:'무서워…',warm:'무서워…',kind:'히익…',smart:'…알았어'}
+})[k][p]}
 function dkCard(){
   const st=dkState();if(!st)return '';
-  if(st.gone)return '<section class="card dkCard gone"><div class="row"><b>🎉 도깨비를 쫓아냈어!</b></div><small>'+dkGoneLine()+'</small></section>';
-  return '<section class="card dkCard"><div class="dkTop">'+DK_SVG+'<div><h2>👹 도깨비가 나타났어!</h2><p class="dkSay">'+DK_SAY+'</p></div></div><p class="bubble">'+dkMomo()+'</p>'+
+  if(st.gone)return '<section class="card dkCard gone"><div class="row"><b>🎉 도깨비를 쫓아냈어!</b></div><p class="dkBye">👹 “'+dkLine('bye')+'”</p><small>'+dkGoneLine()+'</small></section>';
+  return '<section class="card dkCard"><div class="dkTop">'+DK_SVG+'<div><h2>👹 도깨비가 나타났어!</h2><p class="dkSay">'+dkLine('say')+'</p></div></div><p class="bubble">'+dkMomo()+'</p>'+
     '<div class="row"><small>도깨비 쫓아내기 · 공부</small><b>'+dur(st.chased)+' / 1시간</b></div><div class="bar"><i style="width:'+Math.min(100,st.chased/DK_CHASE*100)+'%"></i></div>'+
     (s.running?.type==='공부'?'<small>공부 중이야. 이대로 '+dur(DK_CHASE-st.chased)+'만 더 하면 쫓아낼 수 있어.</small>':'<button class="primary" onclick="start(\'공부\')">📚 공부해서 쫓아내기</button>')+'</section>';
 }
@@ -78,7 +93,7 @@ home=function(){
 function checkDk(){
   if(modal.open||document.hidden)return;const st=dkState();if(!st||st.gone||ui.dkSeen===day())return;
   ui.dkSeen=day();saveUi();
-  pop('👹 도깨비가 나타났다…','<div class="dkPopWrap"><div class="dkPop">'+DK_SVG+'</div><p class="dkSay">'+DK_SAY+'</p><p class="bubble">'+dkMomo()+'</p><div class="buttons"><button class="primary" onclick="start(\'공부\')">📚 공부해서 쫓아내기</button><button onclick="modal.close()">무서워…</button></div></div>');
+  pop('👹 도깨비가 나타났다…','<div class="dkPopWrap"><div class="dkPop">'+DK_SVG+'</div><p class="dkSay">'+dkLine('say')+'</p><p class="bubble">'+dkMomo()+'</p><div class="buttons"><button class="primary" onclick="start(\'공부\')">📚 공부해서 쫓아내기</button><button onclick="modal.close()">'+dkLine('scared')+'</button></div></div>');
   render();
 }
 // 앱을 닫고 놀아도: 3시간이 차는 시각에 푸시
@@ -86,7 +101,7 @@ const basePushShotsDk=pushShots;
 pushShots=function(){
   const list=basePushShotsDk(),r=s.running;
   if(r?.type==='놀기'&&!dkAppear()){const at=Math.max(r.start,bounds(1)[0])+Math.max(0,DK_PLAY*MINUTE-playDoneMs());
-    if(at>Date.now()+5000&&at<bounds(1)[1])list.push({at,title:'하루짝 · 모모',tag:'dokkaebi',body:'👹 크흐흐… 오늘 3시간이나 놀았지? 네 책상은 이제 내 거야. 공부 1시간 해야 나간다…'})}
+    if(at>Date.now()+5000&&at<bounds(1)[1])list.push({at,title:'하루짝 · 모모',tag:'dokkaebi',body:dkLine('push')})}
   return list.sort((a,b)=>a.at-b.at).slice(0,30);
 };
 setInterval(()=>{checkDk();checkYesterday()},5000);
@@ -94,7 +109,7 @@ document.addEventListener('visibilitychange',()=>setTimeout(()=>{checkYesterday(
 setTimeout(()=>{checkYesterday();checkDk()},3000);
 document.head.insertAdjacentHTML('beforeend','<style>'+
   '.lowBox{background:#fbf3ea;border-radius:13px;padding:10px 12px;margin:10px 0}.lowBox p{margin:4px 0;font-size:15px;display:flex;gap:6px}.lowBox .stern{color:#9b3b2a;font-weight:700}'+
-  '.dkSvg{width:96px;height:auto;flex:none}.dkCard{border-color:#4a1410;background:radial-gradient(circle at 20% 30%,#3a0f0b,#120605 70%);color:#f3e2d6}.dkCard .bubble{background:#2a1512;color:#f6e6da}.dkCard small,.dkCard b{color:#f0cfc0}.dkCard.gone{background:#f1f6ea;border-color:#c4d3b2}.dkTop{display:flex;gap:10px;align-items:center}.dkTop h2{margin:0 0 4px;color:#ff5a3c;text-shadow:0 0 8px #ff2a0088}.dkSay{font-size:14px;color:#ffb199;font-weight:600;margin:0;letter-spacing:.5px}.dkPop{background:radial-gradient(circle,#3a0d08 0,#0b0302 70%);border-radius:16px;padding:16px 0 10px;margin:4px 0 10px}.dkPopWrap .dkSay{color:#7a1d10}'+
+  '.dkSvg{width:96px;height:auto;flex:none}.dkCard{border-color:#4a1410;background:radial-gradient(circle at 20% 30%,#3a0f0b,#120605 70%);color:#f3e2d6}.dkCard .bubble{background:#2a1512;color:#f6e6da}.dkCard small,.dkCard b{color:#f0cfc0}.dkCard.gone{background:#f1f6ea;border-color:#c4d3b2;color:#394237}.dkCard.gone b,.dkCard.gone small{color:#50684b}.dkBye{font-size:14px;color:#8a3a2a;margin:6px 0}.dkTop{display:flex;gap:10px;align-items:center}.dkTop h2{margin:0 0 4px;color:#ff5a3c;text-shadow:0 0 8px #ff2a0088}.dkSay{font-size:14px;color:#ffb199;font-weight:600;margin:0;letter-spacing:.5px}.dkPop{background:radial-gradient(circle,#3a0d08 0,#0b0302 70%);border-radius:16px;padding:16px 0 10px;margin:4px 0 10px}.dkPopWrap .dkSay{color:#7a1d10}'+
   '.dkCard .bar{background:#3a1d18}.dkCard .primary,.dkPopWrap .primary{background:#8e1b12;border-color:#8e1b12}.dkCard .bar i{background:#d8261a;box-shadow:0 0 8px #ff3b1f}.dkPop{text-align:center}.dkPop .dkSvg{width:150px;animation:dkPop .5s cubic-bezier(.2,1.6,.4,1),dkShake 2.4s ease-in-out .5s infinite}'+
   '.dkHere{position:relative}.dkPeek{position:absolute;left:52%;bottom:-6px;z-index:2}.dkPeek .dkSvg{width:70px;animation:dkLurk 4s ease-in-out infinite;filter:drop-shadow(0 0 6px #000)}.dkCard .dkSvg{animation:dkShake 3s ease-in-out infinite;filter:drop-shadow(0 0 10px #ff2a0066)}.dkEyes{animation:dkFlicker 2.8s steps(1) infinite}.dkDrool{animation:dkDrip 3s ease-in infinite}'+
   '.dkClub{transform-origin:110px 100px;animation:dkBang 1.2s ease-in-out infinite}'+
