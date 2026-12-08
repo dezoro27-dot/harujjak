@@ -157,14 +157,14 @@ editEntry=function(kind,i){
     orig(e)};
 };
 
-// 3) 기록 없는 시간: 마지막 기록이 끝난 뒤 30분 넘게 아무 기록이 없으면(잘 시간 전, 오늘, 8시간 이내) 다음에 앱을 열 때 뭐 했는지 묻는다.
+// 3) 기록 없는 시간: 마지막 기록이 끝난 뒤 15분 넘게 아무 기록이 없으면(잘 시간 전, 오늘, 8시간 이내) 다음에 앱을 열 때 뭐 했는지 묻는다.
 //    답할 때까지 앱을 열 때마다 다시 묻는다. 고른 활동으로 그 시간을 채운다.
 function playGap(){
   const ends=s.logs.map(x=>x.end).filter(Number.isFinite);if(!ends.length)return null;
   const a=Math.max(...ends),b=s.running?s.running.start:Date.now();
   if(day(new Date(a))!==day()||new Date(a).getHours()<6)return null;
   const bed=bedtime(s.bed||'23:00',a),e=Math.min(b,bed);
-  if(a>=bed||e-a<30*MINUTE||b-a>8*3600000)return null;
+  if(a>=bed||e-a<15*MINUTE||b-a>8*3600000)return null;
   if(s.logs.some(x=>x.start<e&&x.end>a))return null;
   return {a,b:e};
 }
