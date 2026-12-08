@@ -173,11 +173,11 @@ function cookieHistory(){
   const all=cookieEvents(),t=snackTotals(items(),readSnacks().history),spent=readSnacks().history.reduce((n,x)=>n+x.cost,0);
   const byDay=new Map();for(const e of all){const k=day(new Date(e.at));if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(e)}
   const days=[...byDay].slice(0,30);
-  const dayHtml=days.map(([k,list])=>{const bake=list.filter(e=>e.kind==='bake').length,use=list.filter(e=>e.kind==='spend').reduce((n,e)=>n+e.cost,0);
-    return '<div class="ckDay"><div class="row"><b>'+new Date(k+'T00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+'</b><small>'+(bake?'🍪 +'+bake:'')+(bake&&use?' · ':'')+(use?'🎁 −'+use:'')+'</small></div>'+
-      list.map(e=>'<div class="ckEv"><small>'+clock(e.at)+'</small>'+(e.kind==='bake'?'<span>🍪 쿠키 구움 <small>(공부 누적 '+e.n+'시간)</small></span>':'<span>🎁 '+esc(e.name)+' <small>쿠키 '+e.cost+'개 사용</small></span>')+'</div>').join('')+'</div>'}).join('');
+  const dayHtml=days.map(([k,list])=>{const bake=list.filter(e=>e.kind==='bake').length,use=list.filter(e=>e.kind==='spend').reduce((n,e)=>n+e.cost,0),pen=list.filter(e=>e.kind==='penalty').length;
+    return '<div class="ckDay"><div class="row"><b>'+new Date(k+'T00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+'</b><small>'+(bake?'🍪 +'+bake:'')+(bake&&use?' · ':'')+(use?'🎁 −'+use:'')+(pen?((bake||use)?' · ':'')+'🎮 −'+pen:'')+'</small></div>'+
+      list.map(e=>'<div class="ckEv"><small>'+clock(e.at)+'</small>'+(e.kind==='bake'?'<span>🍪 쿠키 구움 <small>(공부 누적 '+e.n+'시간)</small></span>':e.kind==='penalty'?'<span>🎮 놀기 한도 넘김 <small>쿠키 1개 빠짐</small></span>':'<span>🎁 '+esc(e.name)+' <small>쿠키 '+e.cost+'개 사용</small></span>')+'</div>').join('')+'</div>'}).join('');
   pop('📜 쿠키 기록','<p class="bubble">'+cookieHistLine({earned:t.earned,spent,balance:t.balance})+'</p>'+
-    '<div class="ckStats"><div><b>'+t.earned+'개</b><small>구운 쿠키</small></div><div><b>'+spent+'개</b><small>쓴 쿠키</small></div><div><b>'+t.balance+'개</b><small>남은 쿠키</small></div></div>'+
+    '<div class="ckStats"><div><b>'+t.earned+'개</b><small>구운 쿠키</small></div><div><b>'+(spent+(t.penalty||0))+'개</b><small>'+(t.penalty?'쓴·빠진 쿠키':'쓴 쿠키')+'</small></div><div><b>'+t.balance+'개</b><small>남은 쿠키</small></div></div>'+
     (days.length?dayHtml:'<p class="empty">아직 쿠키 기록이 없어. 공부 1시간을 채우면 첫 쿠키가 구워져.</p>')+
     (byDay.size>30?'<small>최근 30일치만 보여줘.</small>':'')+
     '<div class="buttons"><button class="primary" onclick="snackShop()">보상함으로</button><button onclick="modal.close()">닫기</button></div>');

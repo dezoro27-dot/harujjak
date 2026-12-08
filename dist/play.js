@@ -1,9 +1,12 @@
 // 노는 시간 타이머: 집중 타이머와 따로, '놀기'를 버튼 하나로 켜고 끈다. 활동은 하나만 진행되므로 놀기를 켜면 공부는 거기서 기록이 끝난다.
-// 하루 놀 시간 한도(s.playLimit, 분, 0=없음)를 정하면 다 썼을 때 앱 안에서 한 번 묻고, 앱을 닫아도 푸시로 알려준다.
+// 하루 놀 시간 한도(s.playLimitHist 날짜별, 분, 0=없음)를 정하면 다 썼을 때 앱 안에서 한 번 묻고, 앱을 닫아도 푸시로 알려준다.
 // '놀기'는 활동 종류에 더해져 시간 분석·지난 기록·일정에도 나오고, 목표 분석에서는 전부 버려진 시간으로 센다.
 if(!types.includes('놀기'))types.splice(types.indexOf('기타'),0,'놀기');
-const playLimit=()=>Math.max(0,+s.playLimit||0);
-const playWarn=()=>s.playWarn==null?30:Math.max(0,+s.playWarn||0);
+function playHist(){if(!Array.isArray(s.playLimitHist)){s.playLimitHist=+s.playLimit>0?[{from:day(),min:+s.playLimit}]:[]}return s.playLimitHist}
+function playLimitOn(d){let v=0;for(const x of playHist())if(x.from<=d)v=x.min;return Math.max(0,+v||0)}
+const playLimit=()=>playLimitOn(day());
+const playPending=()=>playHist().find(x=>x.from>day());
+const playWarn=()=>[15,30,60].includes(+s.playWarn)?+s.playWarn:30;
 const playWarnLine=(k)=>playLine(k>=2?'warn2':'warn1',{v:dur(k*playWarn())});
 function playToday(){const [a,b]=bounds(1);return minutesIn('놀기',a,b)}
 // 오늘 끝난 놀기 기록만(ms) — 푸시 시각을 매번 같은 값으로 계산하려고 반올림 없이
@@ -47,8 +50,10 @@ function playCard(){
 function playLimitForm(){
   const L=playLimit();
   pop('🎮 하루 놀 시간','<p class="bubble">'+({coach:'하루에 놀 시간을 정해 둬. 다 쓰면 내가 알려줄게.',warm:'노는 시간을 아예 없애진 말자. 하루에 이만큼은 편히 놀아도 돼.',kind:'하루에 얼마나 놀 거야? 다 쓰면 내가 콕 찔러줄게!',smart:'일일 놀기 한도를 설정해. 초과 시 알림.'}[typeof persona==='function'?persona():'coach'])+'</p>'+
-    '<form id="plF"><label>하루 놀 시간<select id="plS">'+[0,30,60,90,120,180,240].map(n=>'<option value="'+n+'"'+(n===L?' selected':'')+'>'+(n?dur(n):'정하지 않기')+'</option>').join('')+'</select></label><label>그만 놀라는 알림<select id="pwS">'+[0,15,30,60].map(n=>'<option value="'+n+'"'+(n===playWarn()?' selected':'')+'>'+(n?'놀기 '+dur(n)+'마다':'끄기')+'</option>').join('')+'</select></label><small>놀기를 켜 두면 이 간격마다 알려줘. 앱을 닫아도 푸시로 와.</small><button class="primary">저장하기</button></form>');
-  $('plF').onsubmit=e=>{e.preventDefault();s.playLimit=+$('plS').value;s.playWarn=+$('pwS').value;if(s.running?.type==='놀기'){delete s.running.playAsked;delete s.running.playSnooze}save();modal.close();render()};
+    '<form id="plF"><label>하루 놀 시간<select id="plS">'+[0,30,60,90,120,180,240].map(n=>'<option value="'+n+'"'+(n===L?' selected':'')+'>'+(n?dur(n):'정하지 않기')+'</option>').join('')+'</select></label><label>그만 놀라는 알림<select id="pwS">'+[15,30,60].map(n=>'<option value="'+n+'"'+(n===playWarn()?' selected':'')+'>놀기 '+dur(n)+'마다</option>').join('')+'</select></label><small>놀기를 켜 두면 이 간격마다 알려줘. 앱을 닫아도 푸시로 와.</small><p class="strictNote">🔒 한도를 줄이는 건 바로, 늘리거나 없애는 건 내일부터 적용돼. 한도를 넘긴 30분마다 쿠키 1개씩 빠져.'+(playPending()?'<br>내일부터: '+(playPending().min?dur(playPending().min):'정하지 않음'):'')+'</p><button class="primary">저장하기</button></form>');
+  $('plF').onsubmit=e=>{e.preventDefault();const v=+$('plS').value,cur=playLimit(),h=playHist().filter(x=>x.from<=day()),tom=addDays(day(),1);
+    if(cur&&(v===0||v>cur)){if(v!==cur)h.push({from:tom,min:v})}else{const i=h.findIndex(x=>x.from===day());if(i>=0)h.splice(i,1);h.push({from:day(),min:v})}
+    s.playLimitHist=h;delete s.playLimit;s.playWarn=+$('pwS').value;if(s.running?.type==='놀기'){delete s.running.playAsked;delete s.running.playSnooze}save();modal.close();render()};
 }
 // 공부방: 오늘의 공부 목표 카드 아래에 넣는다
 const baseHomePlay=home;
@@ -68,12 +73,11 @@ encouragement=function(){
 // 한도를 다 쓰면 앱 안에서 한 번 묻는다(10분만 더 → 10분 뒤 다시)
 function checkPlay(){
   const r=s.running,L=playLimit();if(r?.type!=='놀기'||!L||modal.open||document.hidden)return;
-  if(playToday()<L||r.playOk||(r.playSnooze&&Date.now()<r.playSnooze)||(r.playAsked&&!r.playSnooze))return;
+  if(playToday()<L||(r.playSnooze&&Date.now()<r.playSnooze)||(r.playAsked&&!r.playSnooze))return;
   r.playAsked=true;delete r.playSnooze;save();
-  pop(playLine('title'),'<img class="welcome" src="study.webp" alt="'+POSE_ALT.study+'"><p class="bubble">'+playLine('over',{limit:L})+'</p><div class="buttons"><button class="primary" id="plStudy">'+playLine('bStudy')+'</button><button id="plMore">'+playLine('bMore')+'</button><button id="plOk">'+playLine('bOk')+'</button></div>');
+  pop(playLine('title'),'<img class="welcome" src="study.webp" alt="'+POSE_ALT.study+'"><p class="bubble">'+playLine('over',{limit:L})+'</p><p class="strictNote">🍪 지금부터 30분 더 놀 때마다 쿠키 1개씩 빠져.</p><div class="buttons"><button class="primary" id="plStudy">'+playLine('bStudy')+'</button><button id="plMore">'+playLine('bLater')+'</button></div>');
   $('plStudy').onclick=()=>start('공부');
   $('plMore').onclick=()=>{if(s.running)s.running.playSnooze=Date.now()+10*MINUTE;save();render();playSay('more')};
-  $('plOk').onclick=()=>{if(s.running)s.running.playOk=true;save();render();playSay('ok')};
 }
 // 고른 뒤 모모 한마디(2.5초 뒤 저절로 닫힘)
 function playSay(k){pop('🐶 모모','<p class="bubble">'+playLine(k)+'</p><div class="buttons"><button class="primary" onclick="modal.close()">응</button></div>');const h=$('sheet').innerHTML;setTimeout(()=>{if(modal.open&&$('sheet').innerHTML===h)modal.close()},2500)}
@@ -103,7 +107,7 @@ document.addEventListener('visibilitychange',()=>setTimeout(checkPlay,900));
 const basePushShotsPlay=pushShots;
 pushShots=function(){
   const list=basePushShotsPlay(),r=s.running,L=playLimit();
-  if(r?.type==='놀기'&&L&&!r.playOk){
+  if(r?.type==='놀기'&&L){
     const at=r.playSnooze||Math.max(r.start,bounds(1)[0])+Math.max(0,L*MINUTE-playDoneMs());
     if(at>Date.now()+5000)list.push({at,title:'하루짝 · 모모',tag:'play',body:playLine('over',{limit:L})});
   }
@@ -112,3 +116,74 @@ pushShots=function(){
   return list.sort((a,b)=>a.at-b.at).slice(0,30);
 };
 document.head.insertAdjacentHTML('beforeend','<style>.playCard.on{border-color:#e2c27c;background:#fffaf0}.playCard .metric{font-size:26px}.playTimer{color:#a8743a}</style>');
+
+// ── 엄격 관리 ──────────────────────────────────────────────
+// 1) 쿠키 차감: 그날 한도를 넘겨 논 시간이 30분 찰 때마다 쿠키 1개. 기록에서 매번 다시 계산한다(고쳐도 늘 맞게).
+function playPenaltyEvents(at=Date.now()){
+  const h=playHist();if(!h.length)return [];
+  const ev=[],P=30*MINUTE,last=day(new Date(at));
+  for(let d=h[0].from;d<=last;d=addDays(d,1)){
+    const L=playLimitOn(d)*MINUTE;if(!L)continue;
+    const a=+new Date(d+'T00:00'),b=Math.min(+new Date(addDays(d,1)+'T00:00'),at);
+    const iv=items().filter(x=>x.type==='놀기'&&x.end>a&&x.start<b).map(x=>[Math.max(a,x.start),Math.min(b,x.end)]).sort((p,q)=>p[0]-q[0]);
+    let end=0,tot=0,k=0;
+    for(const [s0,e0] of iv){const s1=Math.max(s0,end);if(e0<=s1)continue;
+      while(tot+(e0-s1)>=L+(k+1)*P){k++;ev.push({at:s1+(L+k*P-tot),kind:'penalty'})}
+      tot+=e0-s1;end=Math.max(end,e0)}
+  }
+  return ev;
+}
+const playPenaltyToday=()=>playPenaltyEvents().filter(e=>day(new Date(e.at))===day()).length;
+const baseSnackTotalsPlay=snackTotals;
+snackTotals=function(records,history,at=Date.now()){
+  const t=baseSnackTotalsPlay(records,history,at);t.penalty=playPenaltyEvents(at).length;t.balance-=t.penalty;return t;
+};
+if(typeof cookieEvents==='function'){const baseCookieEventsPlay=cookieEvents;cookieEvents=function(){return baseCookieEventsPlay().concat(playPenaltyEvents()).sort((x,y)=>y.at-x.at)}}
+// 카드에 오늘 빠진 쿠키
+const basePlayCardStrict=playCard;
+playCard=function(){const n=playPenaltyToday(),html=basePlayCardStrict();return n?html.replace('</section>','<p class="strictNote">🍪 오늘 한도를 넘겨서 쿠키 '+n+'개가 빠졌어.</p></section>'):html};
+
+// 2) 놀기 기록은 지우거나 줄이거나 다른 활동으로 바꿀 수 없다(늘리는 건 된다)
+const baseEditEntryPlay=editEntry;
+editEntry=function(kind,i){
+  baseEditEntryPlay(kind,i);
+  const x=kind==='log'&&i>=0?s.logs[i]:null;if(!x||x.type!=='놀기')return;
+  $('eDel')?.remove();
+  $('editEntry').insertAdjacentHTML('afterbegin','<p class="strictNote">🔒 놀기 기록은 지우거나 줄일 수 없어. 시각을 옮기거나 늘리는 건 돼.</p>');
+  const form=$('editEntry'),orig=form.onsubmit,old=x.end-x.start;
+  form.onsubmit=e=>{e.preventDefault();
+    if($('eKind').value!=='놀기'){$('eErr').textContent='놀기 기록은 다른 활동으로 바꿀 수 없어.';return}
+    if(+$('eLen').value*MINUTE<old-59000){$('eErr').textContent='놀기 기록은 줄일 수 없어. '+dur(Math.round(old/MINUTE))+'보다 짧게는 안 돼.';return}
+    orig(e)};
+};
+
+// 3) 기록 없는 시간: 마지막 기록이 끝난 뒤 30분 넘게 아무 기록이 없으면(잘 시간 전, 오늘, 8시간 이내) 다음에 앱을 열 때 뭐 했는지 묻는다.
+//    답할 때까지 앱을 열 때마다 다시 묻는다. 고른 활동으로 그 시간을 채운다.
+function playGap(){
+  const ends=s.logs.map(x=>x.end).filter(Number.isFinite);if(!ends.length)return null;
+  const a=Math.max(...ends),b=s.running?s.running.start:Date.now();
+  if(day(new Date(a))!==day()||new Date(a).getHours()<6)return null;
+  const bed=bedtime(s.bed||'23:00',a),e=Math.min(b,bed);
+  if(a>=bed||e-a<30*MINUTE||b-a>8*3600000)return null;
+  if(s.logs.some(x=>x.start<e&&x.end>a))return null;
+  return {a,b:e};
+}
+const GAP_TYPES=[['놀기','🎮 놀았어'],['휴식','☕ 쉬었어'],['식사','🍚 밥 먹었어'],['이동','🚶 이동했어'],['공부','📚 공부했어'],['기타','✏️ 다른 일']];
+function askGap(){
+  if(modal.open||document.hidden)return;const g=playGap();if(!g)return;
+  const d=dur(Math.round((g.b-g.a)/MINUTE)),p=typeof persona==='function'?persona():'coach';
+  pop(({coach:'⏳ 빈 시간이 있어',warm:'⏳ 그동안 어떻게 지냈어?',kind:'⏳ 어디 갔었어?',smart:'⏳ 미기록 구간'})[p],'<p class="bubble">'+({
+    coach:clock(g.a)+'부터 '+clock(g.b)+'까지 '+d+' 동안 기록이 없어. 그동안 뭐 했어?',
+    warm:clock(g.a)+'부터 '+clock(g.b)+'까지 '+d+'가 비어 있어. 솔직하게 알려주면 돼. 혼내려는 거 아니야.',
+    kind:clock(g.a)+'~'+clock(g.b)+', '+d+' 동안 뭐 했어? 알려줘!',
+    smart:clock(g.a)+'~'+clock(g.b)+' 미기록 '+d+'. 활동을 골라.'})[p].replace(d+'가',d+'이')+'</p>'+
+    '<div class="buttons gapBtns">'+GAP_TYPES.map(([t,l])=>'<button data-gap="'+t+'"'+(t==='놀기'?' class="primary"':'')+'>'+l+'</button>').join('')+'</div><small>🔒 답할 때까지 앱을 열 때마다 물어볼게.</small>');
+  document.querySelectorAll('[data-gap]').forEach(btn=>btn.onclick=()=>{
+    const now=playGap();if(!now||now.a!==g.a){modal.close();return}
+    const o={type:btn.dataset.gap,start:now.a,end:now.b};if(o.type==='기타')o.label='기록 없던 시간';
+    s.logs.push(o);s.logs.sort((p,q)=>p.start-q.start);save();modal.close();render();
+  });
+}
+document.addEventListener('visibilitychange',()=>setTimeout(askGap,1500));
+setTimeout(askGap,2500);
+document.head.insertAdjacentHTML('beforeend','<style>.strictNote{font-size:13px;color:#8a5a2b;background:#fbf1e1;border-radius:10px;padding:8px 10px;margin:8px 0}.gapBtns button{flex:1 1 40%}</style>');
