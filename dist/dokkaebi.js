@@ -28,16 +28,25 @@ function checkYesterday(){
 }
 
 // ── 도깨비 ──
-const DK_SVG='<svg class="dkSvg" viewBox="0 0 140 150" aria-hidden="true">'+
-  '<g class="dkClub"><rect x="104" y="44" width="12" height="62" rx="6" fill="#8a5a2b" transform="rotate(18 110 75)"/><ellipse cx="118" cy="44" rx="15" ry="22" fill="#a86a32" transform="rotate(18 118 44)"/><circle cx="112" cy="34" r="3" fill="#f2d35b"/><circle cx="123" cy="42" r="3" fill="#f2d35b"/><circle cx="115" cy="52" r="3" fill="#f2d35b"/></g>'+
-  '<path d="M70 6 L80 34 L60 34 Z" fill="#f2d35b" stroke="#c9a12f" stroke-width="2"/>'+
-  '<ellipse cx="68" cy="128" rx="34" ry="18" fill="#f2d35b"/><path d="M40 124 l8 10 M56 128 l6 10 M74 128 l-2 10 M90 124 l-6 10" stroke="#3b3b3b" stroke-width="4" stroke-linecap="round"/>'+
-  '<circle cx="68" cy="72" r="42" fill="#e5675a"/>'+
-  '<path d="M30 52 q8-22 26-22 q-6 8-2 14 q8-14 26-12 q-4 6 2 12 q10-8 20 2 q-14 0-20 8" fill="#3b3b3b"/>'+
-  '<path d="M42 60 l18 6 M94 60 l-18 6" stroke="#3b3b3b" stroke-width="5" stroke-linecap="round"/>'+
-  '<circle cx="53" cy="74" r="10" fill="#fff"/><circle cx="83" cy="74" r="10" fill="#fff"/><circle class="dkEye" cx="55" cy="76" r="5" fill="#222"/><circle class="dkEye" cx="85" cy="76" r="5" fill="#222"/>'+
-  '<path d="M48 96 q20 16 40 0" fill="#7a2a24"/><path d="M54 97 l4 9 l4-8 M74 98 l4 8 l4-9" fill="#fff"/>'+
-  '<circle cx="38" cy="90" r="6" fill="#f29a8c" opacity=".7"/><circle cx="98" cy="90" r="6" fill="#f29a8c" opacity=".7"/></svg>';
+const DK_SVG='<svg class="dkSvg" viewBox="0 0 140 160" aria-hidden="true"><defs>'+
+  '<radialGradient id="dkSkin" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#9b2d22"/><stop offset=".7" stop-color="#5e1612"/><stop offset="1" stop-color="#2a0806"/></radialGradient>'+
+  '<radialGradient id="dkGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff7a8"/><stop offset=".45" stop-color="#ffd23a"/><stop offset="1" stop-color="#ff6a00" stop-opacity="0"/></radialGradient>'+
+  '<linearGradient id="dkHorn" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#cbb98a"/><stop offset="1" stop-color="#3a2f22"/></linearGradient></defs>'+
+  '<g class="dkClub"><path d="M104 150 L112 70" stroke="#6b4426" stroke-width="10" stroke-linecap="round"/><path d="M100 78 q12-46 28-34 q8 20-12 44 z" fill="#6e4426" stroke="#b08458" stroke-width="2"/>'+
+  '<path d="M106 52 l-7-4 M118 46 l2-8 M126 56 l8-1 M114 66 l-6 4 M124 70 l7 4" stroke="#b9b2a4" stroke-width="4" stroke-linecap="round"/></g>'+
+  '<path d="M44 36 Q30 14 38 0 Q48 20 58 30 Z" fill="url(#dkHorn)" stroke="#1a120c" stroke-width="1.5"/><path d="M96 36 Q110 14 102 0 Q92 20 82 30 Z" fill="url(#dkHorn)" stroke="#1a120c" stroke-width="1.5"/>'+
+  '<path d="M18 70 q-4 40 20 62 q30 26 64 0 q24-22 20-62 q-6-44-52-44 q-46 0-52 44z" fill="url(#dkSkin)" stroke="#1a0503" stroke-width="2"/>'+
+  '<path d="M14 64 q6-36 26-40 l-4 14 q10-16 22-16 l-2 12 q10-14 24-10 l-4 10 q14-10 26 2 l-8 6 q16-2 22 14 q-14-8-26-6 q-20-12-36-2 q-22-4-40 16z" fill="#120403"/>'+
+  '<path d="M30 70 l34 12 M110 70 l-34 12" stroke="#0d0202" stroke-width="7" stroke-linecap="round"/>'+
+  '<path d="M36 84 q14-10 26 2 q-12 10-26-2z M78 86 q12-12 26-2 q-14 12-26 2z" fill="#0d0202"/>'+
+  '<g class="dkEyes"><circle cx="49" cy="85" r="12" fill="url(#dkGlow)"/><circle cx="91" cy="85" r="12" fill="url(#dkGlow)"/>'+
+  '<ellipse cx="49" cy="85" rx="5.5" ry="4.5" fill="#ffe14a"/><ellipse cx="91" cy="85" rx="5.5" ry="4.5" fill="#ffe14a"/><rect class="dkPupil" x="48" y="80.5" width="2" height="9" rx="1" fill="#120202"/><rect class="dkPupil" x="90" y="80.5" width="2" height="9" rx="1" fill="#120202"/></g>'+
+  '<path d="M64 92 q6-4 12 0 l3 10 q-9 4-18 0z" fill="#4a100c"/><ellipse cx="65" cy="101" rx="3" ry="2" fill="#0d0202"/><ellipse cx="75" cy="101" rx="3" ry="2" fill="#0d0202"/>'+'<path d="M38 66 l20 36" stroke="#c4342a" stroke-width="2.5" stroke-linecap="round" opacity=".8"/><path d="M42 76 l6-3 M47 85 l6-3 M52 94 l6-3" stroke="#c4342a" stroke-width="1.6" opacity=".8"/>'+
+  '<path d="M30 110 q40 34 80 0 q-6 22-40 26 q-34-4-40-26z" fill="#160202"/>'+
+  '<path d="M33 112 l5 9 l4-7 l5 10 l4-9 l5 11 l4-10 l5 11 l5-11 l4 10 l5-11 l4 9 l5-10 l4 7 l5-9" fill="none" stroke="#e9e1c8" stroke-width="2.4" stroke-linejoin="round"/>'+
+  '<path d="M44 128 l4-8 l4 7 l5-9 l4 9 l5-10 l4 10 l5-9 l4 8 l5-7" fill="none" stroke="#d8cfb2" stroke-width="2.2" stroke-linejoin="round"/>'+
+  '<path d="M40 112 l3 16 l3-14 M97 112 l-3 16 l-3-14" fill="#f2ead4" stroke="#bfb495" stroke-width="1"/>'+
+  '<path class="dkDrool" d="M84 126 q2 8 0 14 q-3 4-4-1 q1-6 2-12z" fill="#9fd0c8" opacity=".55"/></svg>';
 // 오늘 놀기 누적이 3시간을 넘긴 시각(없으면 null)
 function dkAppear(){
   const [a,b]=bounds(1),now=Math.min(b,Date.now()),L=DK_PLAY*MINUTE;
@@ -50,7 +59,7 @@ function dkMomo(){const p=typeof persona==='function'?persona():'coach';
   return ({coach:'도깨비가 왔어! 공부 1시간 하면 쫓아낼 수 있어. 지금 바로 시작하자.',warm:'무서워하지 마, 내가 옆에 있을게. 같이 공부 1시간만 하면 도깨비는 도망가.',kind:'으악 도깨비다! 공부 1시간 하면 쫓아낼 수 있대! 같이 하자!',smart:'도깨비 퇴치 조건: 이후 공부 60분. 즉시 시작해.'})[p]}
 function dkGoneLine(){const p=typeof persona==='function'?persona():'coach';
   return ({coach:'공부 1시간으로 도깨비를 쫓아냈어. 이 기세로 계속 가자.',warm:'해냈어. 도깨비도 네 끈기에 놀라서 도망갔어. 정말 대견해.',kind:'도깨비 퇴치 성공! 최고야! 🎉',smart:'도깨비 퇴치 완료. 오늘 남은 시간도 공부로 채워.'})[p]}
-const DK_SAY='흐흐흐~ 오늘 놀기만 3시간 넘게 했구나! 공부 안 하는 아이 방엔 도깨비가 눌러산다~ 방망이 뚝딱!';
+const DK_SAY='크흐흐흐… 오늘 세 시간이나 놀았구나. 책상이 비면 그 자리는 내 거야… 공부 안 하는 아이 방엔 내가 눌러산다. 방망이 뚝딱… 뚝딱…';
 function dkCard(){
   const st=dkState();if(!st)return '';
   if(st.gone)return '<section class="card dkCard gone"><div class="row"><b>🎉 도깨비를 쫓아냈어!</b></div><small>'+dkGoneLine()+'</small></section>';
@@ -69,7 +78,7 @@ home=function(){
 function checkDk(){
   if(modal.open||document.hidden)return;const st=dkState();if(!st||st.gone||ui.dkSeen===day())return;
   ui.dkSeen=day();saveUi();
-  pop('👹 도깨비가 나타났다!','<div class="dkPop">'+DK_SVG+'</div><p class="dkSay">'+DK_SAY+'</p><p class="bubble">'+dkMomo()+'</p><div class="buttons"><button class="primary" onclick="start(\'공부\')">📚 공부해서 쫓아내기</button><button onclick="modal.close()">무서워…</button></div>');
+  pop('👹 도깨비가 나타났다…','<div class="dkPopWrap"><div class="dkPop">'+DK_SVG+'</div><p class="dkSay">'+DK_SAY+'</p><p class="bubble">'+dkMomo()+'</p><div class="buttons"><button class="primary" onclick="start(\'공부\')">📚 공부해서 쫓아내기</button><button onclick="modal.close()">무서워…</button></div></div>');
   render();
 }
 // 앱을 닫고 놀아도: 3시간이 차는 시각에 푸시
@@ -77,7 +86,7 @@ const basePushShotsDk=pushShots;
 pushShots=function(){
   const list=basePushShotsDk(),r=s.running;
   if(r?.type==='놀기'&&!dkAppear()){const at=Math.max(r.start,bounds(1)[0])+Math.max(0,DK_PLAY*MINUTE-playDoneMs());
-    if(at>Date.now()+5000&&at<bounds(1)[1])list.push({at,title:'하루짝 · 모모',tag:'dokkaebi',body:'👹 도깨비가 나타났다! 오늘 3시간이나 놀았지? 공부 1시간 하면 쫓아낼 수 있어.'})}
+    if(at>Date.now()+5000&&at<bounds(1)[1])list.push({at,title:'하루짝 · 모모',tag:'dokkaebi',body:'👹 크흐흐… 오늘 3시간이나 놀았지? 네 책상은 이제 내 거야. 공부 1시간 해야 나간다…'})}
   return list.sort((a,b)=>a.at-b.at).slice(0,30);
 };
 setInterval(()=>{checkDk();checkYesterday()},5000);
@@ -85,11 +94,11 @@ document.addEventListener('visibilitychange',()=>setTimeout(()=>{checkYesterday(
 setTimeout(()=>{checkYesterday();checkDk()},3000);
 document.head.insertAdjacentHTML('beforeend','<style>'+
   '.lowBox{background:#fbf3ea;border-radius:13px;padding:10px 12px;margin:10px 0}.lowBox p{margin:4px 0;font-size:15px;display:flex;gap:6px}.lowBox .stern{color:#9b3b2a;font-weight:700}'+
-  '.dkSvg{width:96px;height:auto;flex:none}.dkCard{border-color:#e5a79e;background:#fff6f3}.dkCard.gone{background:#f1f6ea;border-color:#c4d3b2}.dkTop{display:flex;gap:10px;align-items:center}.dkTop h2{margin:0 0 4px;color:#b2402f}.dkSay{font-size:14px;color:#7a3a2e;font-weight:600;margin:0}'+
-  '.dkCard .bar i{background:#e5675a}.dkPop{text-align:center}.dkPop .dkSvg{width:150px;animation:dkPop .6s ease-out,dkWob 1.6s ease-in-out .6s infinite}'+
-  '.dkHere{position:relative}.dkPeek{position:absolute;left:52%;bottom:-6px;z-index:2}.dkPeek .dkSvg{width:70px;animation:dkWob 1.8s ease-in-out infinite}.dkCard .dkSvg{animation:dkWob 2s ease-in-out infinite}'+
+  '.dkSvg{width:96px;height:auto;flex:none}.dkCard{border-color:#4a1410;background:radial-gradient(circle at 20% 30%,#3a0f0b,#120605 70%);color:#f3e2d6}.dkCard .bubble{background:#2a1512;color:#f6e6da}.dkCard small,.dkCard b{color:#f0cfc0}.dkCard.gone{background:#f1f6ea;border-color:#c4d3b2}.dkTop{display:flex;gap:10px;align-items:center}.dkTop h2{margin:0 0 4px;color:#ff5a3c;text-shadow:0 0 8px #ff2a0088}.dkSay{font-size:14px;color:#ffb199;font-weight:600;margin:0;letter-spacing:.5px}.dkPop{background:radial-gradient(circle,#3a0d08 0,#0b0302 70%);border-radius:16px;padding:16px 0 10px;margin:4px 0 10px}.dkPopWrap .dkSay{color:#7a1d10}'+
+  '.dkCard .bar{background:#3a1d18}.dkCard .primary,.dkPopWrap .primary{background:#8e1b12;border-color:#8e1b12}.dkCard .bar i{background:#d8261a;box-shadow:0 0 8px #ff3b1f}.dkPop{text-align:center}.dkPop .dkSvg{width:150px;animation:dkPop .5s cubic-bezier(.2,1.6,.4,1),dkShake 2.4s ease-in-out .5s infinite}'+
+  '.dkHere{position:relative}.dkPeek{position:absolute;left:52%;bottom:-6px;z-index:2}.dkPeek .dkSvg{width:70px;animation:dkLurk 4s ease-in-out infinite;filter:drop-shadow(0 0 6px #000)}.dkCard .dkSvg{animation:dkShake 3s ease-in-out infinite;filter:drop-shadow(0 0 10px #ff2a0066)}.dkEyes{animation:dkFlicker 2.8s steps(1) infinite}.dkDrool{animation:dkDrip 3s ease-in infinite}'+
   '.dkClub{transform-origin:110px 100px;animation:dkBang 1.2s ease-in-out infinite}'+
-  '@keyframes dkWob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-3px)}}@keyframes dkPop{0%{transform:scale(.2) translateY(40px);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1)}}@keyframes dkBang{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}'+
+  '@keyframes dkShake{0%,88%,100%{transform:translate(0,0)}90%{transform:translate(-3px,1px) rotate(-2deg)}92%{transform:translate(3px,-1px) rotate(2deg)}94%{transform:translate(-2px,0)}96%{transform:translate(2px,1px)}}@keyframes dkLurk{0%,100%{transform:translateY(8px);opacity:.75}50%{transform:translateY(-2px);opacity:1}}@keyframes dkFlicker{0%,100%{opacity:1}46%{opacity:.25}48%{opacity:1}50%{opacity:.4}52%{opacity:1}}@keyframes dkDrip{0%,60%{transform:translateY(0);opacity:0}70%{opacity:.6}100%{transform:translateY(8px);opacity:0}}@keyframes dkWob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-3px)}}@keyframes dkPop{0%{transform:scale(.2) translateY(40px);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1)}}@keyframes dkBang{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}'+
   '@media(max-width:700px){.dkPeek{left:auto;right:40%;bottom:-4px}.dkPeek .dkSvg{width:56px}}'+
-  '@media(prefers-reduced-motion:reduce){.dkSvg,.dkClub{animation:none!important}}</style>');
+  '@media(prefers-reduced-motion:reduce){.dkSvg,.dkClub,.dkEyes,.dkDrool{animation:none!important}}</style>');
 render();
