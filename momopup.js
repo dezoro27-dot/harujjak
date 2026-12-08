@@ -1,49 +1,59 @@
 // 움직이는 모모(SVG 인형): 부위별(머리·귀·눈·입·몸·다리·꼬리)로 나눠 그려서 표정과 동작을 바꾼다.
 // momoPup(표정, 동작) → svg 문자열. 표정: normal·happy·sad·sleep·eat·dizzy, 동작: idle·walk·jump·sulk·scratch·shake·eat·sleep·spin
 // 비숑 모모(하얀 곱슬 털·동그란 안경·올리브 조끼) 모습을 원래 그림에 맞춰 단순하게 옮겼다.
+function momoPupCloud(cx,cy,rx,ry,n,r0,cls,inner){
+  // 뭉게뭉게 털 덩어리: 바깥 동그라미에 테두리, 안쪽은 같은 색으로 덮어서 바깥 굴곡만 남긴다
+  const c=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=r0+((i*7)%3)*1.6;c.push([(cx+Math.cos(a)*rx).toFixed(1),(cy+Math.sin(a)*ry).toFixed(1),r])}
+  return c.map(([x,y,r])=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" class="'+cls+'O"/>').join('')+c.map(([x,y,r])=>'<circle cx="'+x+'" cy="'+y+'" r="'+(r-2.2)+'" class="'+cls+'"/>').join('')+
+    '<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" class="'+cls+'"/>'+(inner||'');
+}
 function momoPupHead(){
-  // 구름 모양 머리: 바깥 동그라미들을 테두리로 그리고 가운데를 채워 안쪽 선을 덮는다
-  const ring=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2,x=100+Math.cos(a)*44,y=76+Math.sin(a)*40;ring.push([x.toFixed(1),y.toFixed(1),(17+(i%3)*2)])}
-  return ring.map(([x,y,r])=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" class="mpFurO"/>').join('')+
-    ring.map(([x,y,r])=>'<circle cx="'+x+'" cy="'+y+'" r="'+(r-2.4)+'" class="mpFur"/>').join('')+'<ellipse cx="100" cy="78" rx="46" ry="42" class="mpFur"/>'+
-    '<path d="M70 52 q6-6 12 0 M108 44 q6-6 12 0 M88 40 q5-5 10 0 M126 58 q5-5 10 0 M60 74 q4-5 9-1" class="mpCurl"/>';
+  // 원래 그림처럼 큰 구름 머리 + 안쪽 곱슬 결
+  const curls=[[64,48],[86,36],[112,34],[136,46],[150,68],[54,72],[76,60],[100,52],[124,60],[146,90],[52,96],[66,30],[132,28],[100,24]]
+    .map(([x,y])=>'<path d="M'+x+' '+y+' q5-6 10 0 q-2 5-6 3" class="mpCurl"/>').join('');
+  return momoPupCloud(100,72,54,46,24,14,'mpFur',curls);
 }
 function momoPupEar(side){
-  const x=side<0?50:150,cs=[[0,0,14],[side*-2,15,13],[side*1,28,11]];
-  return '<g class="mpEar mpEar'+(side<0?'L':'R')+'">'+cs.map(([dx,dy,r])=>'<circle cx="'+(x+dx)+'" cy="'+(84+dy)+'" r="'+r+'" class="mpFurO"/>').join('')+cs.map(([dx,dy,r])=>'<circle cx="'+(x+dx)+'" cy="'+(84+dy)+'" r="'+(r-2.4)+'" class="mpFur2"/>').join('')+'</g>';
+  // 얼굴 옆으로 늘어진 몽실몽실 귀(머리 털과 이어 보이게)
+  const x=side<0?50:150;
+  return '<g class="mpEar mpEar'+(side<0?'L':'R')+'">'+momoPupCloud(x,104,13,16,9,9,'mpFur','<path d="M'+(x-5)+' 100 q5-5 10 0 M'+(x-4)+' 112 q4-4 8 0" class="mpCurl"/>')+'</g>';
 }
 function momoPupFace(ex){
   const eyes={
-    normal:'<g class="mpBlink"><ellipse cx="83" cy="86" rx="3.4" ry="4.4" class="mpInk"/><ellipse cx="117" cy="86" rx="3.4" ry="4.4" class="mpInk"/><circle cx="84.3" cy="84.4" r="1.2" fill="#fff"/><circle cx="118.3" cy="84.4" r="1.2" fill="#fff"/></g>',
-    happy:'<path d="M77 88 q6-7 12 0 M111 88 q6-7 12 0" class="mpLine"/>',
-    sad:'<path d="M77 85 q6 5 12 2 M111 87 q6 3 12-2" class="mpLine"/><path d="M75 74 l12 4 M125 74 l-12 4" class="mpLine thin"/>',
-    sleep:'<path d="M77 88 q6 4 12 0 M111 88 q6 4 12 0" class="mpLine"/>',
-    eat:'<path d="M77 88 q6-7 12 0 M111 88 q6-7 12 0" class="mpLine"/>',
-    dizzy:'<path d="M78 82 l9 9 M87 82 l-9 9 M113 82 l9 9 M122 82 l-9 9" class="mpLine thin"/>'
+    normal:'<g class="mpBlink"><ellipse cx="84" cy="96" rx="4.6" ry="5.2" class="mpInk"/><ellipse cx="116" cy="96" rx="4.6" ry="5.2" class="mpInk"/><circle cx="85.6" cy="94.2" r="1.6" fill="#fff"/><circle cx="117.6" cy="94.2" r="1.6" fill="#fff"/></g>',
+    happy:'<path d="M78 98 q6-7 12 0 M110 98 q6-7 12 0" class="mpLine"/>',
+    sad:'<path d="M78 95 q6 5 12 2 M110 97 q6 3 12-2" class="mpLine"/><path d="M77 84 l11 4 M123 84 l-11 4" class="mpLine thin"/>',
+    sleep:'<path d="M78 97 q6 4 12 0 M110 97 q6 4 12 0" class="mpLine"/>',
+    eat:'<path d="M78 98 q6-7 12 0 M110 98 q6-7 12 0" class="mpLine"/>',
+    dizzy:'<path d="M79 92 l9 9 M88 92 l-9 9 M112 92 l9 9 M121 92 l-9 9" class="mpLine thin"/>'
   }[ex]||'';
   const mouth={
-    normal:'<path d="M94 104 q6 5 12 0" class="mpLine thin"/>',
-    happy:'<path d="M92 103 q8 13 16 0 z" class="mpMouth"/><path d="M96 108 q4 4 8 0" fill="#f08a8a"/>',
-    sad:'<path d="M93 109 q7-6 14 0" class="mpLine thin"/>',
-    sleep:'<path d="M96 105 q4 2 8 0" class="mpLine thin"/>',
-    eat:'<g class="mpChomp"><path d="M92 103 q8 10 16 0 z" class="mpMouth"/></g>',
-    dizzy:'<path d="M93 106 q3-3 6 0 q3 3 6 0 q3-3 6 0" class="mpLine thin"/>'
+    normal:'<path d="M94 110 q3 3 6 0 q3 3 6 0" class="mpLine thin"/>',
+    happy:'<path d="M93 109 q7 12 14 0 z" class="mpMouth"/><path d="M96.5 113 q3.5 3.5 7 0" fill="#f08a8a"/>',
+    sad:'<path d="M94 114 q6-5 12 0" class="mpLine thin"/>',
+    sleep:'<path d="M95 111 q2.5 2 5 0 q2.5 2 5 0" class="mpLine thin"/>',
+    eat:'<g class="mpChomp"><path d="M93 109 q7 10 14 0 z" class="mpMouth"/></g>',
+    dizzy:'<path d="M93 112 q3-3 6 0 q3 3 6 0 q3-3 6 0" class="mpLine thin"/>'
   }[ex]||'';
-  return '<ellipse cx="72" cy="100" rx="8" ry="4.5" class="mpCheek"/><ellipse cx="128" cy="100" rx="8" ry="4.5" class="mpCheek"/>'+
-    eyes+'<ellipse cx="100" cy="97" rx="5" ry="3.6" class="mpInk"/>'+mouth+
-    '<circle cx="83" cy="86" r="13" class="mpGlass"/><circle cx="117" cy="86" r="13" class="mpGlass"/><path d="M96 84 q4-3 8 0 M70 83 l-9-3 M130 83 l9-3" class="mpGlassL"/>'+
-    (ex==='sad'?'<path class="mpTearD" d="M74 96 q-3 6 0 9 q3-3 0-9z" fill="#7cc4f2"/>':'');
+  return '<ellipse cx="70" cy="106" rx="9" ry="5.5" class="mpCheek"/><ellipse cx="130" cy="106" rx="9" ry="5.5" class="mpCheek"/>'+
+    eyes+'<path d="M95 102.5 q5-2.6 10 0 q-1.4 5-5 5.6 q-3.6-.6-5-5.6z" class="mpInk"/>'+mouth+
+    '<circle cx="82" cy="95" r="15" class="mpGlass"/><circle cx="118" cy="95" r="15" class="mpGlass"/><path d="M97 92 q3-3 6 0 M67 92 l-8-3 M133 92 l8-3" class="mpGlassL"/>'+
+    (ex==='sad'?'<path class="mpTearD" d="M74 104 q-3 6 0 9 q3-3 0-9z" fill="#7cc4f2"/>':'');
 }
 function momoPup(ex='normal',act='idle'){
-  const leg=(cls,x,y,h,back)=>'<g class="mpLeg '+cls+'"><rect x="'+(x-9)+'" y="'+y+'" width="18" height="'+h+'" rx="9" class="'+(back?'mpFur2O':'mpFurO')+'"/><ellipse cx="'+x+'" cy="'+(y+h-3)+'" rx="10" ry="6.5" class="'+(back?'mpFur2O':'mpFurO')+'"/>'+(back?'':'<ellipse cx="'+x+'" cy="'+(y+h-2)+'" rx="4" ry="2.4" class="mpPad"/>')+'</g>';
-  return '<svg class="mp ex-'+ex+' a-'+act+'" viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="192" rx="52" ry="6" class="mpShadow"/>'+
+  // 뒷다리(엉덩이 옆 동그란 털), 앞발(몸 앞, 발바닥 젤리 보이게)
+  const paw=(cls,x,y,back)=>'<g class="mpLeg '+cls+'">'+momoPupCloud(x,y,9,11,8,7,back?'mpFur2':'mpFur','')+(back?'':'<ellipse cx="'+x+'" cy="'+(y+4)+'" rx="4.2" ry="3.4" class="mpPad"/><circle cx="'+(x-4.5)+'" cy="'+(y-2.5)+'" r="1.7" class="mpPad"/><circle cx="'+x+'" cy="'+(y-4.5)+'" r="1.7" class="mpPad"/><circle cx="'+(x+4.5)+'" cy="'+(y-2.5)+'" r="1.7" class="mpPad"/>')+'</g>';
+  return '<svg class="mp ex-'+ex+' a-'+act+'" viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="193" rx="50" ry="6" class="mpShadow"/>'+
     '<g class="mpAll">'+
-      '<g class="mpTail"><circle cx="150" cy="138" r="14" class="mpFurO"/><circle cx="160" cy="128" r="10" class="mpFurO"/><circle cx="150" cy="138" r="11.6" class="mpFur"/><circle cx="160" cy="128" r="7.6" class="mpFur"/></g>'+
-      leg('mpLegBL',68,156,32,1)+leg('mpLegBR',132,156,32,1)+
-      '<g class="mpBody"><ellipse cx="100" cy="146" rx="40" ry="32" class="mpFurO"/><ellipse cx="100" cy="146" rx="37.6" ry="29.6" class="mpFur"/>'+
-        '<path d="M70 128 q30-14 60 0 l4 30 q-34 12-68 0z" class="mpVest"/><path d="M90 122 l10 14 l10-14 z" class="mpCollar"/><path d="M74 156 q26 8 52 0" class="mpRib"/></g>'+
-      leg('mpLegFL',86,160,28,0)+leg('mpLegFR',114,160,28,0)+
-      '<g class="mpHead">'+momoPupHead()+momoPupEar(-1)+momoPupEar(1)+momoPupFace(ex)+'</g>'+
+      '<g class="mpTail">'+momoPupCloud(146,150,10,10,8,8,'mpFur','')+'</g>'+
+      paw('mpLegBL',70,176,1)+paw('mpLegBR',130,176,1)+
+      '<g class="mpBody">'+momoPupCloud(100,156,32,24,14,9,'mpFur','')+
+        '<path d="M76 140 q24-10 48 0 l3 24 q-27 10-54 0z" class="mpShirt"/>'+
+        '<path d="M78 141 q22-8 44 0 l2 22 q-24 9-48 0z M92 138 l8 16 l8-16" class="mpVest"/>'+
+        '<path d="M90 137 l-7 8 l10 2z M110 137 l7 8 l-10 2z" class="mpCollar"/>'+
+        '<path d="M80 160 q20 7 40 0" class="mpRib"/></g>'+
+      paw('mpLegFL',86,178,0)+paw('mpLegFR',114,178,0)+
+      '<g class="mpHead">'+momoPupEar(-1)+momoPupEar(1)+momoPupHead()+momoPupFace(ex)+'</g>'+
     '</g></svg>';
 }
 // 상태에 맞는 표정·동작 고르기
@@ -63,10 +73,10 @@ function momoPupFor(scene,m,actId){
 }
 document.head.insertAdjacentHTML('beforeend','<style>'+
 '.mp{width:100%;height:auto;display:block;overflow:visible}.mp *{transform-box:fill-box}'+
-'.mpFurO{fill:#fffaf1;stroke:#5b4a3a;stroke-width:2.6}.mpFur{fill:#fffaf1}.mpFur2O{fill:#f4ead9;stroke:#5b4a3a;stroke-width:2.6}.mpFur2{fill:#f4ead9}.mpCurl{fill:none;stroke:#d9c9b0;stroke-width:2;stroke-linecap:round}'+
-'.mpInk{fill:#3a2e26}.mpLine{fill:none;stroke:#3a2e26;stroke-width:3;stroke-linecap:round}.mpLine.thin{stroke-width:2.4}.mpMouth{fill:#7a3a32;stroke:#3a2e26;stroke-width:2;stroke-linejoin:round}.mpCheek{fill:#f6b8a8;opacity:.75}'+
-'.mpGlass{fill:#ffffff22;stroke:#6b7a4a;stroke-width:3}.mpGlassL{fill:none;stroke:#6b7a4a;stroke-width:3;stroke-linecap:round}'+
-'.mpVest{fill:#7f8b5e;stroke:#4d5636;stroke-width:2.4;stroke-linejoin:round}.mpCollar{fill:#fff;stroke:#5b4a3a;stroke-width:2}.mpRib{fill:none;stroke:#5f6a43;stroke-width:2;stroke-dasharray:3 3}.mpPad{fill:#f0a7a0}.mpShadow{fill:#0000001f}'+
+'.mpFurO{fill:#fffaf0;stroke:#8a7360;stroke-width:2.2}.mpFur{fill:#fffaf0}.mpFur2O{fill:#f6eee0;stroke:#8a7360;stroke-width:2.2}.mpFur2{fill:#f6eee0}.mpCurl{fill:none;stroke:#eadfcd;stroke-width:1.6;stroke-linecap:round}.mpShirt{fill:#f7efe0;stroke:#8a7360;stroke-width:1.8}'+
+'.mpInk{fill:#3a2e26}.mpLine{fill:none;stroke:#3a2e26;stroke-width:3;stroke-linecap:round}.mpLine.thin{stroke-width:2.4}.mpMouth{fill:#7a3a32;stroke:#3a2e26;stroke-width:2;stroke-linejoin:round}.mpCheek{fill:#f7b4a0;opacity:.7}'+
+'.mpGlass{fill:#ffffff18;stroke:#68764a;stroke-width:2.6}.mpGlassL{fill:none;stroke:#68764a;stroke-width:2.6;stroke-linecap:round}'+
+'.mpVest{fill:#7d8a5a;stroke:#56603c;stroke-width:1.8;stroke-linejoin:round}.mpCollar{fill:#fffdf8;stroke:#8a7360;stroke-width:1.6;stroke-linejoin:round}.mpRib{fill:none;stroke:#5f6a43;stroke-width:1.6;stroke-dasharray:2.5 2.5}.mpPad{fill:#f2a99d}.mpShadow{fill:#0000001f}'+
 // 기본: 숨쉬기·눈 깜빡·꼬리 흔들기
 '.mpAll{transform-origin:50% 100%;animation:mpBreath 2.6s ease-in-out infinite}.mpBlink{transform-origin:center;animation:mpBlink 4.2s infinite}.mpTail{transform-origin:0% 100%;animation:mpWag .35s ease-in-out infinite alternate}.mpHead{transform-origin:50% 90%}.mpEarL{transform-origin:70% 10%}.mpEarR{transform-origin:30% 10%}.mpLeg{transform-origin:50% 0%}'+
 // 걷기
