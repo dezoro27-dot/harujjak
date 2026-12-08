@@ -66,3 +66,28 @@ settings=function(){
   if(ex)ex.insertAdjacentHTML('afterbegin','<button type="button" class="tgOpen" onclick="tgForm()">🎯 나의 목표 공부시간 · 공부 시작 시간'+(s.studyStart?' ('+ampm(s.studyStart)+')':'')+'</button>');
 };
 document.head.insertAdjacentHTML('beforeend','<style>.startGap{font-weight:600;background:#fbf1e1;border-radius:10px;padding:10px;margin:10px 0 4px}.startBtns{margin:12px 0 6px}.startBtns button{flex:1 1 45%}.tgOpen{display:block;width:100%;margin:10px 0;text-align:left}</style>');
+
+// ── 하루 중 타이머가 15분 넘게 꺼져 있으면 알림 ──
+// 마지막 기록이 끝난 뒤 아무 타이머도 안 돌면 15분·45분·75분 뒤에 푸시(앱을 닫아도). 타이머를 켜면 다시 계산돼서 취소된다.
+// 하루 일과 안에서만: 공부 시작 시간(없으면 아침 7시)부터 잘 시간 전까지, 쉬는 요일·잡아 둔 일정 시간은 빼고. s.idleAlert=false면 끔.
+const IDLE_AT=[15,45,75];
+const idleOn=()=>s.idleAlert!==false;
+function idleLine(m){const p=typeof persona==='function'?persona():'coach',d=dur(m);
+  return ({coach:'타이머가 '+d+'째 꺼져 있어. 지금 뭐 하는지 눌러서 기록하자.',warm:d+'째 타이머가 쉬고 있어. 괜찮아, 눌러서 지금 할 일 하나만 켜자.',kind:'타이머 꺼진 지 '+d+'! 지금 뭐 해? 눌러서 알려줘!',smart:'미기록 '+d+' 경과. 눌러서 활동을 기록해.'})[p]}
+function idleShots(){
+  if(!idleOn()||s.running)return [];
+  const ends=s.logs.map(x=>x.end).filter(Number.isFinite);if(!ends.length)return [];
+  const last=Math.max(...ends),d=day(new Date(last));if(d!==day()||startOff(d))return [];
+  const from=s.studyStart?startAt(d):+new Date(d+'T07:00'),bed=bedtime(s.bed||'23:00',last),now=Date.now();
+  return IDLE_AT.map(m=>({m,at:last+m*MINUTE})).filter(x=>x.at>now+5000&&x.at>=from&&x.at<bed-10*MINUTE&&!(s.plan||[]).some(p=>p.start<=x.at&&p.start+p.len*MINUTE>x.at))
+    .map(x=>({at:x.at,title:'하루짝 · 모모',tag:'idle',body:idleLine(x.m)}));
+}
+const basePushShotsIdle=pushShots;
+pushShots=function(){return basePushShotsIdle().concat(idleShots()).sort((a,b)=>a.at-b.at).slice(0,30)};
+// 목표 설정 창에 스위치
+const baseTgFormIdle=tgForm;
+tgForm=function(){
+  baseTgFormIdle();
+  $('tgErr').insertAdjacentHTML('beforebegin','<label><input type="checkbox" id="tgIdle" style="display:inline;width:auto"'+(idleOn()?' checked':'')+'> 하루 중 타이머가 15분 넘게 꺼져 있으면 알림</label><small>15분·45분·1시간 15분째에 알려줘. 공부 시작 시간(없으면 아침 7시)부터 잘 시간 전까지만.</small>');
+  const f=$('tgF'),orig=f.onsubmit;f.onsubmit=e=>{s.idleAlert=$('tgIdle').checked;orig(e)};
+};
