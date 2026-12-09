@@ -151,11 +151,30 @@ album=function(){return tab==='momo'?momoView():baseAlbumMomo()};
 (function(){const nav=document.querySelector('header nav');if(!nav||nav.querySelector('[data-tab="momo"]'))return;
   const b=document.createElement('button');b.dataset.tab='momo';b.textContent='🐾 모모';b.onclick=()=>{tab='momo';demo=null;render();scrollTo(0,0)};
   nav.querySelector('[data-tab="home"]').after(b)})();
+// 공부방 맨 위 모모: 시무룩하면(공부 중이 아닐 때) 그 자리에서 모모 모습이 바뀌고, 모모의 방을 들여다봐 달라고 한다.
+function momoAsk(m){
+  const p=momoP(),bal=Math.max(0,momoBalance()),k=[['clean','dirty'],['full','hungry'],['happy','sad']].sort((a,b)=>m[a[0]]-m[b[0]])[0][1];
+  const need={dirty:'샤워',hungry:'간식',sad:'산책'}[k],cost={dirty:1,hungry:1,sad:2}[k];const needV={dirty:'샤워 시켜 ',hungry:'간식 ',sad:'산책 시켜 '}[k];
+  const line={
+    dirty:{coach:'나 좀 봐… 털이 꼬질꼬질해. 내 방 한 번만 들여다봐 줄래?',warm:'나 요즘 좀 꼬질꼬질해졌어… 시간 날 때 내 방에 와 줄래?',kind:'으앙 나 꼬질꼬질해! 내 방에 와서 봐 줘!',smart:'청결 '+Math.round(m.clean)+'%. 모모의 방 확인 필요.'},
+    hungry:{coach:'배고파… 꼬르륵 소리 들려? 내 방 좀 들여다봐 줘.',warm:'나 배가 좀 고파… 내 방에 잠깐 들러 줄래?',kind:'꼬르륵~ 배고파! 내 방에 와 줘!',smart:'기운 '+Math.round(m.full)+'%. 모모의 방 확인 필요.'},
+    sad:{coach:'나 산책 못 가서 시무룩해… 내 방 좀 들여다봐 줘.',warm:'요즘 좀 외로웠어… 내 방에 와서 얼굴 보여 줄래?',kind:'심심해… 나랑 놀아 줘! 내 방에 와 줘!',smart:'행복 '+Math.round(m.happy)+'%. 모모의 방 확인 필요.'}
+  }[k][p];
+  const sub=bal>=cost?({coach:'쿠키 '+bal+'개 있어. '+needV+'주면 바로 기운 날 거야.',warm:'쿠키가 '+bal+'개 있네. '+need+' 해 주면 정말 좋아할 거야.',kind:'쿠키 '+bal+'개 있다! '+need+' 해 줘!',smart:'보유 쿠키 '+bal+'개. '+need+'(🍪'+cost+') 가능.'})[p]
+    :({coach:'쿠키가 '+(bal?bal+'개뿐이야':'없어')+'. 공부 '+(cost-bal)+'시간이면 '+needV+'줄 수 있어.',warm:'쿠키가 모자라도 괜찮아. 공부 '+(cost-bal)+'시간이면 '+need+' 해 줄 수 있어.',kind:'쿠키가 없어… 공부해서 쿠키 구워 줘! '+(cost-bal)+'시간이면 돼!',smart:'쿠키 부족. 공부 '+(cost-bal)+'시간 → '+need+'(🍪'+cost+').'})[p];
+  return {k,line,sub};
+}
 const baseHomeMomo=home;
 home=function(){
-  const html=baseHomeMomo(),m=momoState();if(momoMood(m)!=='sad'||momoAway(m))return html;
-  const card='<section class="card mdNudge"><div class="mdNudgeArt">'+momoScene('room',m)+'</div><div><b>🐾 모모가 시무룩해…</b><small>'+momoTalk(m)+'</small><button class="text" onclick="tab=\'momo\';render();scrollTo(0,0)">모모 보러 가기 ›</button></div></section>';
-  const i=html.indexOf('<div class="grid">');return i<0?html:html.slice(0,i)+card+html.slice(i);
+  const html=baseHomeMomo(),m=momoState();
+  if(momoMood(m)!=='sad'||momoAway(m)||s.running?.type==='공부')return html;
+  const a=html.indexOf('<section class="hero');if(a<0)return html;const b=html.indexOf('</section>',a);if(b<0)return html;
+  const ask=momoAsk(m),fx=ask.k==='dirty'?MD_DIRTY:ask.k==='hungry'?MD_HUNGRY:MD_GLOOM;
+  let hero=html.slice(a,b)
+    .replace(/<h2>[\s\S]*?<\/h2>/,'<h2>'+ask.line+'</h2><p class="heroSub">'+ask.sub+'</p>')
+    .replace(/(<button onclick="talk\(\)">[^<]*<\/button>)/,'<button class="heroRoom" onclick="tab=\'momo\';render();scrollTo(0,0)">🐾 모모의 방 들여다보기</button>$1')
+    .replace(/<img src="[a-z]+\.webp" alt="[^"]*">(?![\s\S]*<img src="[a-z]+\.webp")/,'<img class="heroSad" src="study.webp" alt="시무룩한 모모"><div class="heroFx fx-'+ask.k+'">'+fx+'</div>');
+  return html.slice(0,a)+hero.replace('class="hero','class="hero heroLow')+html.slice(b);
 };
 document.head.insertAdjacentHTML('beforeend','<style>'+
 '.mdGame{background:#fffdf6;border:1px solid #e6dcc4;border-radius:22px;padding:12px;margin-bottom:15px;box-shadow:0 6px 18px #b8996a22}'+
@@ -174,7 +193,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
 '.mdLabel{left:8px;top:8px;background:#000a;color:#fff;font-size:12px;padding:3px 8px;border-radius:10px}'+
 '.mdTalk{background:#fff5df;border:2px solid #f0d9a6;border-radius:14px;padding:9px 12px;margin:10px 0;font-size:15px;position:relative}'+
 '.mdActs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mdAct{display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 2px;border-radius:14px;background:linear-gradient(#fff,#fbefd6);border:2px solid #e3c88f;box-shadow:0 3px 0 #d4b06a;transition:transform .1s}.mdAct:active{transform:translateY(2px);box-shadow:0 1px 0 #d4b06a}.mdAct span{font-size:24px}.mdAct b{font-size:12px;line-height:1.2;text-align:center}.mdAct small{font-size:11px;color:#8a5a20}.mdAct.off{opacity:.45;filter:grayscale(.6)}.mdHint{display:block;margin-top:8px}'+
-'.mdNudge{display:flex;gap:12px;align-items:center;background:#fff4ec;border-color:#efc9b0}.mdNudge img{width:64px;filter:grayscale(.4)}.mdNudge b,.mdNudge small{display:block}'+
+'.heroLow{background:#e6e3dc;border-color:#cfc8bb}.heroSad{filter:saturate(.5) brightness(.96);animation:miSulk 3.4s ease-in-out infinite;transform-origin:50% 100%}.heroSub{font-size:14px;color:#6d6458;margin:-4px 0 10px}.heroRoom{background:#5b3f22!important;color:#ffe9b8!important;border-color:#5b3f22!important;margin-right:6px}.heroFx{position:absolute;right:3%;bottom:0;width:40%;aspect-ratio:1;pointer-events:none;z-index:2}.heroFx .mcTag{font-size:12px}.heroFx .mcTag.dirty{right:16%;top:2%}.heroFx .mcTag.sad{left:-6%;top:12%}.heroFx .mcRain{left:34%;top:-6%}.heroFx .mcTear{left:46%;top:44%}.heroFx .mcGloom{top:0;height:70%}.heroFx .mcStink{top:-6%}.heroFx .mcThink{right:2%;top:2%}.heroFx .mcGrowl{left:-8%;top:40%}.heroFx .mdDirt{transform:scale(1.4)}.heroFx .mcFly{top:22%}.heroFx .mcStink{left:30%;width:40%}@media(max-width:700px){.heroFx{right:-5%;width:48%}.hero.heroLow>div{width:60%}}'+
 '.mdPlay .mdStage{height:250px}.mdAfter{min-height:48px}'+
 '.fxDrops,.fxBubbles,.fxConf{inset:0;pointer-events:none}.fxDrops i{position:absolute;top:-10px;width:4px;height:12px;background:#6cc3ff;border-radius:3px;animation:fxDrop .8s linear infinite}'+Array.from({length:14},(_,i)=>'.fxDrops i:nth-child('+(i+1)+'){left:'+(30+i*3)+'%;animation-delay:'+(i*.13%0.8).toFixed(2)+'s}').join('')+
 '.fxBubbles i{position:absolute;bottom:10%;width:16px;height:16px;border:2px solid #fff;border-radius:50%;background:#ffffff66;animation:fxBubble 2.2s ease-in infinite}'+Array.from({length:12},(_,i)=>'.fxBubbles i:nth-child('+(i+1)+'){left:'+(28+((i*17)%44))+'%;animation-delay:'+(i*.25).toFixed(2)+'s;transform:scale('+(0.6+(i%3)*.3)+')}').join('')+'.fxBubbles.slow i{animation-duration:3.4s}'+
