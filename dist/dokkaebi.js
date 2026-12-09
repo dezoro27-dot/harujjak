@@ -65,22 +65,39 @@ function dkLine(k){const p=typeof persona==='function'?persona():'coach';return 
     warm:'쉿… 나야. 세 시간 동안 네가 책을 덮어두는 걸 다 지켜봤어… 외로웠지? 이제 내가 곁에 있어 줄게… 영원히… 크흐흐…',
     kind:'까꿍~♪ 도깨비 등장! 세 시간이나 놀았으니까 이제 이 방은 내 놀이터야~ 네 연필도, 공책도 내가 다 가져갈 거야! 히히히…',
     smart:'놀기 누적 3시간 확인. 책상 점유권은 나에게 넘어왔다… 공부 60분이 기록되기 전까진 이 방에서 나가지 않는다. 계산은 정확하지. 크크크…'},
-  push:{coach:'👹 크흐흐… 오늘 3시간이나 놀았지? 네 책상은 이제 내 거야. 공부 1시간 해야 나간다…',
-    warm:'👹 쉿… 3시간 내내 지켜봤어. 책상 앞에 앉기 전까진 네 곁을 안 떠날 거야…',
-    kind:'👹 까꿍~ 3시간 놀았지? 네 방은 이제 내 놀이터야! 공부 1시간 하면 나가 줄게~ 히히',
-    smart:'👹 놀기 3시간 초과. 책상 점유 개시. 해제 조건: 공부 60분.'},
+  push:{coach:'👹 크흐흐… 오늘 3시간이나 놀았지? 그 벌로 모모를 혼내 주마! 공부 1시간 해야 모모를 놓아준다…',
+    warm:'👹 쉿… 네가 안 오니까 모모가 혼자 나랑 있어… 깨갱 소리 들려? 어서 책상 앞에 앉아…',
+    kind:'👹 까꿍~ 3시간 놀았지? 모모 머리에 꿀밤 콩콩! 공부 1시간 하면 멈춰 줄게~ 히히',
+    smart:'👹 놀기 3시간 초과. 벌칙: 모모 괴롭히기 개시. 해제 조건: 공부 60분.'},
   bye:{coach:'크윽… 공부 냄새… 오늘은 물러간다. 하지만 또 놀기만 하면 다시 온다…',
     warm:'아… 네가 끝까지 앉아 있었구나… 이번엔 내가 갈게. 다음엔… 몰라… 크흐흐…',
     kind:'에잇, 공부해 버렸잖아! 재미없어~ 오늘은 갈게! 또 놀러 올 거야~',
     smart:'공부 60분 확인. 점유 해제. 단, 다음 3시간 초과 시 자동 재방문한다.'},
   scared:{coach:'무서워…',warm:'무서워…',kind:'히익…',smart:'…알았어'}
 })[k][p]}
+// ── 모모를 괴롭히는 도깨비: 방망이로 콩! → 모모 깨갱. 공부 1분 = 도깨비 체력 1 깎기(60이면 물리침)
+function dkLine2(k){const p=typeof persona==='function'?persona():'coach';return ({
+  bully:{coach:'크흐흐… 네가 노는 동안 이 강아지는 내가 혼내 주마! 뚝딱!',warm:'쉿… 네가 안 오니까 이 아이가 대신 혼나고 있어… 들리지?',kind:'히히! 모모 머리에 꿀밤 콩! 공부 안 하면 계속 콩콩!',smart:'벌칙 집행 중. 모모 행복 시간당 -15. 공부 60분이면 중단.'},
+  plea:{coach:'깨갱! 아파… 공부해서 도깨비 좀 물리쳐 줘!',warm:'깨갱… 무서워… 네가 와 주면 괜찮을 것 같아…',kind:'으앙 깨갱! 살려 줘! 공부해서 도깨비 혼내 줘!',smart:'깨갱. 구조 요청: 공부 시작 필요.'},
+  win:{coach:'도깨비를 물리쳤어! 모모가 꼬리 흔들며 고맙대.',warm:'해냈어. 네가 와 줘서 모모가 이제 안심했어. 정말 고마워.',kind:'도깨비 퇴치! 모모 구출 성공! 최고야!',smart:'도깨비 퇴치 완료. 모모 행복 +25 회복.'}
+})[k][p]}
+function dkBattle(st,big){
+  const hp=Math.max(0,DK_CHASE-st.chased);
+  return '<div class="dkBattle'+(big?' big':'')+'"><div class="dkbMomo"><img src="study.webp" alt="혼나는 모모"><span class="dkbTear">💧</span><span class="dkbStars">⭐<i>✨</i>⭐</span></div>'+
+    '<div class="dkbOni">'+DK_SVG+'</div><span class="dkbBonk">쾅!</span><span class="dkbYelp">깨갱!</span></div>'+
+    '<div class="dkHp"><span>👹 도깨비 체력</span><div><i style="width:'+(hp/DK_CHASE*100)+'%"></i></div><b>'+hp+'/'+DK_CHASE+'</b></div><small class="dkHpTip">공부 1분 = 도깨비 체력 1 깎기 · 0이 되면 물리쳐요</small>';
+}
+function checkDkWin(){
+  const st=dkState();if(!st||!st.gone||ui.dkWin===day()||ui.dkSeen!==day()||modal.open||document.hidden)return;
+  ui.dkWin=day();saveUi();if(s.momo){s.momo.happy=Math.min(100,(s.momo.happy||0)+25);save()}
+  pop('🎉 도깨비를 물리쳤어!','<div class="dkWinScene"><img src="back.webp" alt="기뻐하는 모모"><span>💛</span><span>✨</span><span>💛</span></div><p class="dkBye">👹 “'+dkLine('bye')+'”</p><p class="bubble">'+dkLine2('win')+'</p><div class="buttons"><button class="primary" onclick="modal.close()">모모야 이제 괜찮아!</button></div>');
+}
+setInterval(checkDkWin,5000);
 function dkCard(){
   const st=dkState();if(!st)return '';
-  if(st.gone)return '<section class="card dkCard gone"><div class="row"><b>🎉 도깨비를 쫓아냈어!</b></div><p class="dkBye">👹 “'+dkLine('bye')+'”</p><small>'+dkGoneLine()+'</small></section>';
-  return '<section class="card dkCard"><div class="dkTop">'+DK_SVG+'<div><h2>👹 도깨비가 나타났어!</h2><p class="dkSay">'+dkLine('say')+'</p></div></div><p class="bubble">'+dkMomo()+'</p>'+
-    '<div class="row"><small>도깨비 쫓아내기 · 공부</small><b>'+dur(st.chased)+' / 1시간</b></div><div class="bar"><i style="width:'+Math.min(100,st.chased/DK_CHASE*100)+'%"></i></div>'+
-    (s.running?.type==='공부'?'<small>공부 중이야. 이대로 '+dur(DK_CHASE-st.chased)+'만 더 하면 쫓아낼 수 있어.</small>':'<button class="primary" onclick="start(\'공부\')">📚 공부해서 쫓아내기</button>')+'</section>';
+  if(st.gone)return '<section class="card dkCard gone"><div class="row"><b>🎉 도깨비를 물리치고 모모를 구했어!</b></div><p class="dkBye">👹 “'+dkLine('bye')+'”</p><small>'+dkGoneLine()+'</small></section>';
+  return '<section class="card dkCard"><h2>👹 도깨비가 모모를 괴롭히고 있어!</h2>'+dkBattle(st)+'<p class="dkSay">👹 “'+dkLine2('bully')+'”</p><p class="bubble">🐶 '+dkLine2('plea')+'</p>'+
+    (s.running?.type==='공부'?'<small>공부 중이야! 도깨비 체력이 줄고 있어. '+dur(DK_CHASE-st.chased)+'만 더 하면 물리칠 수 있어.</small>':'<button class="primary" onclick="start(\'공부\')">⚔️ 공부해서 모모 구하기</button>')+'</section>';
 }
 const baseHomeDk=home;
 home=function(){
@@ -93,7 +110,7 @@ home=function(){
 function checkDk(){
   if(modal.open||document.hidden)return;const st=dkState();if(!st||st.gone||ui.dkSeen===day())return;
   ui.dkSeen=day();saveUi();
-  pop('👹 도깨비가 나타났다…','<div class="dkPopWrap"><div class="dkPop">'+DK_SVG+'</div><p class="dkSay">'+dkLine('say')+'</p><p class="bubble">'+dkMomo()+'</p><div class="buttons"><button class="primary" onclick="start(\'공부\')">📚 공부해서 쫓아내기</button><button onclick="modal.close()">'+dkLine('scared')+'</button></div></div>');
+  pop('👹 도깨비가 나타났다…','<div class="dkPopWrap"><div class="dkPop">'+dkBattle(st,1)+'</div><p class="dkSay">'+dkLine('say')+'</p><p class="dkSay">👹 “'+dkLine2('bully')+'”</p><p class="bubble">🐶 '+dkLine2('plea')+'</p><div class="buttons"><button class="primary" onclick="start(\'공부\')">⚔️ 공부해서 모모 구하기</button><button onclick="modal.close()">'+dkLine('scared')+'</button></div></div>');
   render();
 }
 // 앱을 닫고 놀아도: 3시간이 차는 시각에 푸시
@@ -113,6 +130,13 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
   '.dkCard .bar{background:#3a1d18}.dkCard .primary,.dkPopWrap .primary{background:#8e1b12;border-color:#8e1b12}.dkCard .bar i{background:#d8261a;box-shadow:0 0 8px #ff3b1f}.dkPop{text-align:center}.dkPop .dkSvg{width:150px;animation:dkPop .5s cubic-bezier(.2,1.6,.4,1),dkShake 2.4s ease-in-out .5s infinite}'+
   '.dkHere{position:relative}.dkPeek{position:absolute;left:52%;bottom:-6px;z-index:2}.dkPeek .dkSvg{width:70px;animation:dkLurk 4s ease-in-out infinite;filter:drop-shadow(0 0 6px #000)}.dkCard .dkSvg{animation:dkShake 3s ease-in-out infinite;filter:drop-shadow(0 0 10px #ff2a0066)}.dkEyes{animation:dkFlicker 2.8s steps(1) infinite}.dkDrool{animation:dkDrip 3s ease-in infinite}'+
   '.dkClub{transform-origin:110px 100px;animation:dkBang 1.2s ease-in-out infinite}'+
+  '.dkBattle{position:relative;height:150px;border-radius:14px;background:radial-gradient(circle at 70% 40%,#4a1712,#170605 75%);overflow:hidden;margin:8px 0}.dkBattle.big{height:180px}'+
+  '.dkbMomo{position:absolute;left:10%;bottom:2px;width:42%;animation:dkbHit 1.3s ease-in-out infinite;transform-origin:50% 100%}.dkbMomo img{width:100%;display:block;filter:saturate(.45) brightness(.9)}.dkbTear{position:absolute;left:44%;top:40%;font-size:14px;animation:mcTear 1.3s ease-in infinite}.dkbStars{position:absolute;left:30%;top:2%;font-size:14px;opacity:0;animation:dkbStar 1.3s infinite}.dkbStars i{font-style:normal}'+
+  '.dkbOni{position:absolute;right:4%;bottom:0;width:44%}.dkbOni .dkSvg{width:100%;animation:none!important;filter:drop-shadow(0 0 10px #ff2a0066)}.dkbOni .dkClub{transform-origin:110px 120px;animation:dkbSwing 1.3s ease-in-out infinite}'+
+  '.dkbBonk{position:absolute;left:34%;top:18%;font-weight:900;font-size:22px;color:#ffd23a;text-shadow:2px 2px 0 #8e1b12;opacity:0;animation:dkbPop 1.3s infinite}.dkbYelp{position:absolute;left:4%;top:12%;font-weight:900;font-size:15px;color:#fff;background:#8e1b12;border-radius:10px;padding:1px 8px;opacity:0;animation:dkbPop 1.3s .12s infinite}'+
+  '.dkHp{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;font-size:13px;margin-top:6px}.dkHp>div{height:12px;background:#3a1d18;border-radius:7px;overflow:hidden;border:1px solid #7a2a20}.dkHp i{display:block;height:100%;background:linear-gradient(90deg,#d8261a,#ff6a3c);transition:width .6s}.dkHpTip{display:block;opacity:.8;margin-top:2px}.dkPop .dkHp,.dkPop .dkHpTip{padding:0 10px}.dkPop .dkHp span,.dkPop .dkHp b,.dkPop .dkHpTip{color:#f0cfc0}.dkPop .dkBattle{margin-top:0}'+
+  '.dkWinScene{position:relative;text-align:center}.dkWinScene img{width:55%;animation:miJump 1s infinite}.dkWinScene span{position:absolute;top:10%;font-size:22px;animation:fxHeart 1.8s ease-out infinite}.dkWinScene span:nth-child(2){left:22%}.dkWinScene span:nth-child(3){left:48%;animation-delay:.5s}.dkWinScene span:nth-child(4){right:22%;animation-delay:1s}'+
+  '@keyframes dkbSwing{0%,25%{transform:rotate(25deg)}40%{transform:rotate(-70deg)}55%,100%{transform:rotate(25deg)}}@keyframes dkbHit{0%,36%,70%,100%{transform:scale(1,1) translateX(0)}42%{transform:scale(1.08,.86) translateX(-4px)}52%{transform:scale(.97,1.04) translateX(-2px)}}@keyframes dkbPop{0%,36%{opacity:0;transform:scale(.4)}42%{opacity:1;transform:scale(1.2)}62%{opacity:1;transform:scale(1)}75%,100%{opacity:0}}@keyframes dkbStar{0%,40%{opacity:0;transform:rotate(0)}50%{opacity:1}80%{opacity:1;transform:rotate(25deg)}100%{opacity:0}}'+
   '@keyframes dkShake{0%,88%,100%{transform:translate(0,0)}90%{transform:translate(-3px,1px) rotate(-2deg)}92%{transform:translate(3px,-1px) rotate(2deg)}94%{transform:translate(-2px,0)}96%{transform:translate(2px,1px)}}@keyframes dkLurk{0%,100%{transform:translateY(8px);opacity:.75}50%{transform:translateY(-2px);opacity:1}}@keyframes dkFlicker{0%,100%{opacity:1}46%{opacity:.25}48%{opacity:1}50%{opacity:.4}52%{opacity:1}}@keyframes dkDrip{0%,60%{transform:translateY(0);opacity:0}70%{opacity:.6}100%{transform:translateY(8px);opacity:0}}@keyframes dkWob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-3px)}}@keyframes dkPop{0%{transform:scale(.2) translateY(40px);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1)}}@keyframes dkBang{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}'+
   '@media(max-width:700px){.dkPeek{left:auto;right:40%;bottom:-4px}.dkPeek .dkSvg{width:56px}}'+
   '@media(prefers-reduced-motion:reduce){.dkSvg,.dkClub,.dkEyes,.dkDrool{animation:none!important}}</style>');

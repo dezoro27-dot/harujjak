@@ -15,7 +15,7 @@ const MOMO_TOYS=['🎾','🧸','🦆','🥏','🪀','🧶','🦴','🐟','🎈',
 function momoState(){
   const m=s.momo||(s.momo={clean:70,happy:70,full:70,at:Date.now(),born:Date.now(),toys:[],log:[]});
   const now=Date.now(),h=(now-(m.at||now))/3600000;
-  if(h>0){for(const k in MOMO_DECAY){if(m.hotelUntil&&now<m.hotelUntil)continue;m[k]=Math.max(0,Math.min(100,(m[k]??70)-MOMO_DECAY[k]*h/24))}m.at=now}
+  if(h>0){const dk=typeof dkState==='function'?dkState():null,bully=dk&&!dk.gone&&!(m.hotelUntil&&now<m.hotelUntil);for(const k in MOMO_DECAY){if(m.hotelUntil&&now<m.hotelUntil)continue;m[k]=Math.max(0,Math.min(100,(m[k]??70)-MOMO_DECAY[k]*h/24-(bully&&k==='happy'?15*h:0)))}m.at=now}
   return m;
 }
 const momoAvg=m=>Math.round((m.clean+m.happy+m.full)/3);
@@ -105,12 +105,12 @@ const MD_BG={
 };
 function momoBar(k,icon,name,m){const v=Math.round(m[k]);return '<div class="mdGauge"><span>'+icon+'</span><div><i class="'+(v<35?'low':v<65?'mid':'')+'" style="width:'+v+'%"></i></div><b>'+v+'</b><small>'+name+'</small></div>'}
 function momoView(){
-  const m=momoState(),bal=momoBalance(),away=momoAway(m),today=(m.log||[]).filter(x=>day(new Date(x.at))===day());
+  const m=momoState(),dkS=typeof dkState==='function'?dkState():null,dkNow=dkS&&!dkS.gone&&!momoAway(m)?dkS:null,bal=momoBalance(),away=momoAway(m),today=(m.log||[]).filter(x=>day(new Date(x.at))===day());
   save();
   return header('🐾 모모의 하루')+'<section class="mdGame">'+
     '<div class="mdHud"><div class="mdGauges">'+momoBar('clean','🛁','청결',m)+momoBar('happy','💛','행복',m)+momoBar('full','🍖','기운',m)+'</div><div class="mdCoins">🍪 <b>'+bal+'</b></div></div>'+
-    (away?momoScene('hotel',m,'<div class="mdLabel">🏨 호텔에서 쉬는 중 · '+clock(m.hotelUntil)+' 복귀</div>'):momoScene('room',m))+
-    '<p class="mdTalk">🐶 '+momoTalk(m)+'</p>'+
+    (away?momoScene('hotel',m,'<div class="mdLabel">🏨 호텔에서 쉬는 중 · '+clock(m.hotelUntil)+' 복귀</div>'):dkNow?'<div class="mdDk"><b>👹 도깨비가 모모를 괴롭히는 중!</b>'+dkBattle(dkNow,1)+'</div>':momoScene('room',m))+
+    '<p class="mdTalk">🐶 '+(dkNow?dkLine2('plea'):momoTalk(m))+'</p>'+(dkNow?(s.running?.type==='공부'?'<small class="mdHint">공부 중! 도깨비 체력이 줄고 있어.</small>':'<button class="primary mdRescue" onclick="tab=\'home\';start(\'공부\')">⚔️ 공부해서 모모 구하기</button>'):'')+
     '<div class="mdActs">'+MOMO_ACTS.map(a=>'<button class="mdAct'+(bal<a.cost||away?' off':'')+'" onclick="momoDo(\''+a.id+'\')"><span>'+a.icon+'</span><b>'+a.name+'</b><small>🍪 '+a.cost+'</small></button>').join('')+'</div>'+
     '<small class="mdHint">쿠키는 공부 1시간마다 1개 구워져. 게이지는 시간이 지나면 조금씩 줄어.'+(bal<1?' 지금은 쿠키가 없어. 공부하고 오자!':'')+'</small></section>'+momoComic(m)+
     '<section class="card"><h2>📔 오늘 모모의 하루</h2>'+(today.length?today.map(x=>{const a=MOMO_ACTS.find(y=>y.id===x.act);return a?'<div class="entry"><small>'+clock(x.at)+'</small><b>'+a.icon+' '+a.name+'</b></div>':''}).join(''):'<p class="empty">오늘은 아직 아무것도 못 했어. 공부해서 쿠키를 구우면 모모랑 놀 수 있어.</p>')+
@@ -193,7 +193,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
 '.mdLabel{left:8px;top:8px;background:#000a;color:#fff;font-size:12px;padding:3px 8px;border-radius:10px}'+
 '.mdTalk{background:#fff5df;border:2px solid #f0d9a6;border-radius:14px;padding:9px 12px;margin:10px 0;font-size:15px;position:relative}'+
 '.mdActs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mdAct{display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 2px;border-radius:14px;background:linear-gradient(#fff,#fbefd6);border:2px solid #e3c88f;box-shadow:0 3px 0 #d4b06a;transition:transform .1s}.mdAct:active{transform:translateY(2px);box-shadow:0 1px 0 #d4b06a}.mdAct span{font-size:24px}.mdAct b{font-size:12px;line-height:1.2;text-align:center}.mdAct small{font-size:11px;color:#8a5a20}.mdAct.off{opacity:.45;filter:grayscale(.6)}.mdHint{display:block;margin-top:8px}'+
-'.heroLow{background:#e6e3dc;border-color:#cfc8bb}.heroSad{filter:saturate(.5) brightness(.96);animation:miSulk 3.4s ease-in-out infinite;transform-origin:50% 100%}.heroSub{font-size:14px;color:#6d6458;margin:-4px 0 10px}.heroRoom{background:#5b3f22!important;color:#ffe9b8!important;border-color:#5b3f22!important;margin-right:6px}.heroFx{position:absolute;right:3%;bottom:0;width:40%;aspect-ratio:1;pointer-events:none;z-index:2}.heroFx .mcTag{font-size:12px}.heroFx .mcTag.dirty{right:16%;top:2%}.heroFx .mcTag.sad{left:-6%;top:12%}.heroFx .mcRain{left:34%;top:-6%}.heroFx .mcTear{left:46%;top:44%}.heroFx .mcGloom{top:0;height:70%}.heroFx .mcStink{top:-6%}.heroFx .mcThink{right:2%;top:2%}.heroFx .mcGrowl{left:-8%;top:40%}.heroFx .mdDirt{transform:scale(1.4)}.heroFx .mcFly{top:22%}.heroFx .mcStink{left:30%;width:40%}@media(max-width:700px){.heroFx{right:-5%;width:48%}.hero.heroLow>div{width:60%}}'+
+'.mdDk{background:#170605;border-radius:16px;padding:8px;color:#f3e2d6}.mdDk>b{display:block;color:#ff5a3c;font-size:14px;text-align:center}.mdDk .dkHp span,.mdDk .dkHp b{color:#f0cfc0}.mdRescue{display:block;width:100%;margin:-2px 0 8px;background:#8e1b12!important;border-color:#8e1b12!important}.heroLow{background:#e6e3dc;border-color:#cfc8bb}.heroSad{filter:saturate(.5) brightness(.96);animation:miSulk 3.4s ease-in-out infinite;transform-origin:50% 100%}.heroSub{font-size:14px;color:#6d6458;margin:-4px 0 10px}.heroRoom{background:#5b3f22!important;color:#ffe9b8!important;border-color:#5b3f22!important;margin-right:6px}.heroFx{position:absolute;right:3%;bottom:0;width:40%;aspect-ratio:1;pointer-events:none;z-index:2}.heroFx .mcTag{font-size:12px}.heroFx .mcTag.dirty{right:16%;top:2%}.heroFx .mcTag.sad{left:-6%;top:12%}.heroFx .mcRain{left:34%;top:-6%}.heroFx .mcTear{left:46%;top:44%}.heroFx .mcGloom{top:0;height:70%}.heroFx .mcStink{top:-6%}.heroFx .mcThink{right:2%;top:2%}.heroFx .mcGrowl{left:-8%;top:40%}.heroFx .mdDirt{transform:scale(1.4)}.heroFx .mcFly{top:22%}.heroFx .mcStink{left:30%;width:40%}@media(max-width:700px){.heroFx{right:-5%;width:48%}.hero.heroLow>div{width:60%}}'+
 '.mdPlay .mdStage{height:250px}.mdAfter{min-height:48px}'+
 '.fxDrops,.fxBubbles,.fxConf{inset:0;pointer-events:none}.fxDrops i{position:absolute;top:-10px;width:4px;height:12px;background:#6cc3ff;border-radius:3px;animation:fxDrop .8s linear infinite}'+Array.from({length:14},(_,i)=>'.fxDrops i:nth-child('+(i+1)+'){left:'+(30+i*3)+'%;animation-delay:'+(i*.13%0.8).toFixed(2)+'s}').join('')+
 '.fxBubbles i{position:absolute;bottom:10%;width:16px;height:16px;border:2px solid #fff;border-radius:50%;background:#ffffff66;animation:fxBubble 2.2s ease-in infinite}'+Array.from({length:12},(_,i)=>'.fxBubbles i:nth-child('+(i+1)+'){left:'+(28+((i*17)%44))+'%;animation-delay:'+(i*.25).toFixed(2)+'s;transform:scale('+(0.6+(i%3)*.3)+')}').join('')+'.fxBubbles.slow i{animation-duration:3.4s}'+
